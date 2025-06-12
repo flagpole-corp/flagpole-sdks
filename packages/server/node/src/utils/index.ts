@@ -79,7 +79,6 @@ export class ABTest {
   private client: FlagpoleClient;
   private testName: string;
   private variants: string[];
-  private context?: EvaluationContext;
 
   constructor(
     client: FlagpoleClient,
@@ -90,7 +89,6 @@ export class ABTest {
     this.client = client;
     this.testName = testName;
     this.variants = variants;
-    this.context = context;
   }
 
   async getVariant(): Promise<string> {

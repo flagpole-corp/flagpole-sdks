@@ -1,4 +1,6 @@
-import fetch from 'node-fetch';
+import { request } from 'https';
+import { request as httpRequest } from 'http';
+import { URL } from 'url';
 import type { Logger } from '../types';
 
 export interface HttpClientOptions {
@@ -54,21 +56,7 @@ export class HttpClient {
           `HTTP ${options.method} ${url} (attempt ${attempt}/${this.retries})`
         );
 
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), this.timeout);
-
-        const response = await fetch(url, {
-          ...options,
-          signal: controller.signal,
-        });
-
-        clearTimeout(timeoutId);
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-
-        const data = (await response.json()) as T;
+        const data = await this.makeRequest<T>(url, options);
         this.logger.debug(`HTTP ${options.method} ${url} - Success`);
         return data;
       } catch (error) {
@@ -89,5 +77,62 @@ export class HttpClient {
 
     this.logger.error(`HTTP ${options.method} ${url} - All attempts failed`);
     throw lastError!;
+  }
+
+  private makeRequest<T>(url: string, options: any): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const parsedUrl = new URL(url);
+      const isHttps = parsedUrl.protocol === 'https:';
+      const requestFn = isHttps ? request : httpRequest;
+
+      const requestOptions = {
+        hostname: parsedUrl.hostname,
+        port: parsedUrl.port || (isHttps ? 443 : 80),
+        path: parsedUrl.pathname + parsedUrl.search,
+        method: options.method || 'GET',
+        headers: options.headers || {},
+        timeout: this.timeout,
+      };
+
+      const req = requestFn(requestOptions, (res) => {
+        let data = '';
+
+        res.on('data', (chunk) => {
+          data += chunk;
+        });
+
+        res.on('end', () => {
+          try {
+            if (
+              res.statusCode &&
+              res.statusCode >= 200 &&
+              res.statusCode < 300
+            ) {
+              const parsed = JSON.parse(data);
+              resolve(parsed);
+            } else {
+              reject(new Error(`HTTP ${res.statusCode}: ${res.statusMessage}`));
+            }
+          } catch (error) {
+            reject(error);
+          }
+        });
+      });
+
+      req.on('error', (error) => {
+        reject(error);
+      });
+
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error('Request timeout'));
+      });
+
+      if (options.body) {
+        req.write(options.body);
+      }
+
+      req.end();
+    });
   }
 }
