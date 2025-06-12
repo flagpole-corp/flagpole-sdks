@@ -32,7 +32,10 @@
       "executor": "@nx/eslint:lint",
       "outputs": ["{options.outputFile}"],
       "options": {
-        "lintFilePatterns": ["packages/server/node/**/*.ts"]
+        "lintFilePatterns": [
+          "packages/server/node/**/*.ts",
+          "packages/server/node/package.json"
+        ]
       }
     },
     "publish": {
