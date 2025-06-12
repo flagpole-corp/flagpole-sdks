@@ -1,5 +1,5 @@
 {
-  "name": "@flagpole-sdks/source",
+  "name": "@flagpole/sdks",
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {},
