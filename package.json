@@ -1,24 +1,49 @@
 {
   "name": "@flagpole/sdks",
   "version": "0.0.0",
-  "license": "MIT",
-  "scripts": {},
   "private": true,
+  "description": "Flagpole SDKs Monorepo",
+  "scripts": {
+    "build": "nx run-many -t build",
+    "build:affected": "nx affected -t build",
+    "test": "nx run-many -t test",
+    "test:affected": "nx affected -t test",
+    "lint": "nx run-many -t lint",
+    "lint:affected": "nx affected -t lint",
+    "publish:all": "nx run-many -t publish",
+    "publish:affected": "nx affected -t publish",
+    "publish:node": "nx run node:publish",
+    "publish:react": "nx run react:publish",
+    "publish:vue": "nx run vue:publish",
+    "publish:angular": "nx run angular:publish",
+    "version:patch": "nx release version patch",
+    "version:minor": "nx release version minor",
+    "version:major": "nx release version major",
+    "release": "nx release",
+    "release:dry-run": "nx release --dry-run",
+    "clean": "nx reset && nx run-many -t clean",
+    "dev": "nx run-many -t dev --parallel",
+    "graph": "nx graph",
+    "affected:graph": "nx affected:graph",
+    "dep-graph": "nx dep-graph"
+  },
   "devDependencies": {
-    "@nx/js": "21.1.2",
-    "@nx/node": "^21.1.2",
-    "@swc-node/register": "~1.9.1",
-    "@swc/core": "~1.5.7",
-    "@swc/helpers": "~0.5.11",
-    "@types/node": "18.16.9",
-    "nx": "21.1.2",
-    "prettier": "^2.6.2",
-    "tslib": "^2.3.0",
-    "typescript": "~5.7.2"
+    "@nx/js": "19.0.0",
+    "@nx/workspace": "19.0.0",
+    "@nx/eslint": "19.0.0",
+    "@nx/jest": "19.0.0",
+    "nx": "19.0.0",
+    "typescript": "^5.1.6",
+    "eslint": "^8.47.0",
+    "prettier": "^3.0.0",
+    "jest": "^29.6.2",
+    "@types/node": "^20.5.2"
   },
   "workspaces": [
-    "packages/*",
-    "packages/server/node"
+    "packages/**"
   ],
-  "dependencies": {}
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  }
 }

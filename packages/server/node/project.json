@@ -1,0 +1,70 @@
+{
+  "name": "node",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/server/node/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/packages/server/node",
+        "main": "packages/server/node/src/index.ts",
+        "tsConfig": "packages/server/node/tsconfig.lib.json",
+        "assets": ["packages/server/node/*.md", "packages/server/node/LICENSE"]
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "packages/server/node/jest.config.ts",
+        "passWithNoTests": true
+      },
+      "configurations": {
+        "ci": {
+          "ci": true,
+          "coverageReporters": ["text", "lcov"]
+        }
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": {
+        "lintFilePatterns": ["packages/server/node/**/*.ts"]
+      }
+    },
+    "publish": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build", "test", "lint"],
+      "options": {
+        "command": "npm publish",
+        "cwd": "dist/packages/server/node"
+      },
+      "configurations": {
+        "dry-run": {
+          "command": "npm publish --dry-run",
+          "cwd": "dist/packages/server/node"
+        },
+        "beta": {
+          "command": "npm publish --tag beta",
+          "cwd": "dist/packages/server/node"
+        }
+      }
+    },
+    "version": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm version"
+      }
+    },
+    "clean": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "rm -rf dist/packages/server/node"
+      }
+    }
+  },
+  "tags": ["scope:server", "type:sdk", "platform:node"]
+}

@@ -1,40 +1,242 @@
-name: CI
+name: CI/CD Pipeline
 
 on:
   push:
-    branches:
-      - master
+    branches: [main, develop]
   pull_request:
+    branches: [main, develop]
+  release:
+    types: [published]
 
-permissions:
-  actions: read
-  contents: read
+env:
+  NODE_VERSION: '18'
+  NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
 
 jobs:
-  main:
+  setup:
     runs-on: ubuntu-latest
+    outputs:
+      affected-packages: ${{ steps.affected.outputs.packages }}
+      has-affected: ${{ steps.affected.outputs.has-affected }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
-          filter: tree:0
           fetch-depth: 0
 
-      # This enables task distribution via Nx Cloud
-      # Run this command as early as possible, before dependencies are installed
-      # Learn more at https://nx.dev/ci/reference/nx-cloud-cli#npx-nxcloud-startcirun
-      # Uncomment this line to enable task distribution
-      # - run: npx nx-cloud start-ci-run --distribute-on="3 linux-medium-js" --stop-agents-after="build"
-
-      # Cache node_modules
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
-      - run: npm ci --legacy-peer-deps
-      - uses: nrwl/nx-set-shas@v4
+      - name: Install dependencies
+        run: npm ci
 
-      # Prepend any command with "nx-cloud record --" to record its logs to Nx Cloud
-      # - run: npx nx-cloud record -- echo Hello World
-      # Nx Affected runs only tasks affected by the changes in this PR/commit. Learn more: https://nx.dev/ci/features/affected
-      - run: npx nx affected -t lint test build
+      - name: Get affected packages
+        id: affected
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE_SHA="${{ github.event.before }}"
+          fi
+
+          AFFECTED=$(npx nx print-affected --base=$BASE_SHA --select=projects)
+          echo "packages=$AFFECTED" >> $GITHUB_OUTPUT
+
+          if [[ -n "$AFFECTED" && "$AFFECTED" != "[]" ]]; then
+            echo "has-affected=true" >> $GITHUB_OUTPUT
+          else
+            echo "has-affected=false" >> $GITHUB_OUTPUT
+          fi
+
+  test:
+    needs: setup
+    runs-on: ubuntu-latest
+    if: needs.setup.outputs.has-affected == 'true' || github.event_name == 'release'
+    strategy:
+      matrix:
+        node-version: [16, 18, 20]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run affected tests
+        run: |
+          if [[ "${{ github.event_name }}" == "release" ]]; then
+            npx nx run-many -t test --parallel --ci
+          else
+            npx nx affected -t test --parallel --ci --base=${{ github.event.before }}
+          fi
+
+      - name: Upload coverage reports
+        if: matrix.node-version == 18
+        uses: codecov/codecov-action@v3
+        with:
+          directory: ./coverage
+
+  lint:
+    needs: setup
+    runs-on: ubuntu-latest
+    if: needs.setup.outputs.has-affected == 'true' || github.event_name == 'release'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run affected linting
+        run: |
+          if [[ "${{ github.event_name }}" == "release" ]]; then
+            npx nx run-many -t lint --parallel
+          else
+            npx nx affected -t lint --parallel --base=${{ github.event.before }}
+          fi
+
+  build:
+    needs: [setup, test, lint]
+    runs-on: ubuntu-latest
+    if: needs.setup.outputs.has-affected == 'true' || github.event_name == 'release'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build affected packages
+        run: |
+          if [[ "${{ github.event_name }}" == "release" ]]; then
+            npx nx run-many -t build --parallel
+          else
+            npx nx affected -t build --parallel --base=${{ github.event.before }}
+          fi
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: dist-packages
+          path: dist/packages/
+          retention-days: 7
+
+  publish-npm:
+    needs: [setup, build]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'release' && github.event.action == 'published'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v3
+        with:
+          name: dist-packages
+          path: dist/packages/
+
+      - name: Publish to NPM
+        run: |
+          npx nx run-many -t publish --parallel
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  publish-beta:
+    needs: [setup, build]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop' && github.event_name == 'push'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v3
+        with:
+          name: dist-packages
+          path: dist/packages/
+
+      - name: Bump beta version
+        run: |
+          TIMESTAMP=$(date +%Y%m%d%H%M%S)
+          npx nx run-many -t version --args="prerelease --preid=beta.$TIMESTAMP"
+
+      - name: Publish beta to NPM
+        run: |
+          npx nx affected -t publish --configuration=beta --base=${{ github.event.before }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run security audit
+        run: npm audit --audit-level=high
+
+      - name: Run dependency check
+        run: |
+          npx nx run-many -t build
+          # Add any additional security scanning tools here

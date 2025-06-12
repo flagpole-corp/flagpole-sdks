@@ -1,90 +1,400 @@
-# FlagpoleSdks
+# Flagpole SDKs Monorepo
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+A comprehensive monorepo containing all Flagpole feature flag SDKs for different platforms and frameworks.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is almost ready ✨.
+## 📦 Packages
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/nx-api/js?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+### Server-Side SDKs
 
-## Finish your CI setup
+- **[@flagpole/node](./packages/server/node)** - Node.js SDK with Express middleware support
 
-[Click here to finish setting up your workspace!](https://cloud.nx.app/connect/G4O8YfM7DF)
+### Client-Side SDKs _(Coming Soon)_
 
+- **[@flagpole/react](./packages/client/react)** - React SDK with hooks and context
+- **[@flagpole/vue](./packages/client/vue)** - Vue 3 SDK with composables
+- **[@flagpole/angular](./packages/client/angular)** - Angular SDK with services and directives
 
-## Generate a library
+## 🚀 Quick Start
 
-```sh
-npx nx g @nx/js:lib packages/pkg1 --publishable --importPath=@my-org/pkg1
+### Prerequisites
+
+- Node.js 16+
+- npm 8+
+
+### Installation
+
+```bash
+# Clone the repository
+git clone git@github.com:flagpole-corp/flagpole-sdks.git
+cd flagpole-sdks
+
+# Install dependencies
+npm install
+
+# Build all packages
+npm run build
+
+# Run tests
+npm run test
 ```
 
-## Run tasks
+### Development
 
-To build the library use:
+```bash
+# Start development mode
+npm run dev
 
-```sh
-npx nx build pkg1
+# Build specific package
+nx run node:build
+
+# Test specific package
+nx run node:test
+
+# Lint all packages
+npm run lint
 ```
 
-To run any task with Nx use:
+## 🛠️ Scripts & Commands
 
-```sh
-npx nx <target> <project-name>
+### Basic Commands
+
+```bash
+# Install and setup
+make install              # Install all dependencies
+make setup               # Full setup for new developers
+
+# Development
+make build               # Build all packages
+make test                # Run all tests
+make lint                # Lint all packages
+make clean               # Clean build artifacts
+
+# Individual packages
+make build-node          # Build Node.js SDK
+make test-node           # Test Node.js SDK
+make deploy-node         # Deploy Node.js SDK
 ```
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+### Advanced Commands
 
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```bash
+# Affected packages only
+make build-affected      # Build only affected packages
+make test-affected       # Test only affected packages
+make deploy-affected     # Deploy only affected packages
 
-## Versioning and releasing
+# Version management
+make version-patch       # Bump patch version
+make version-minor       # Bump minor version
+make version-major       # Bump major version
 
-To version and release the library use
-
-```
-npx nx release
-```
-
-Pass `--dry-run` to see what would happen without actually releasing the library.
-
-[Learn more about Nx release &raquo;](hhttps://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Keep TypeScript project references up to date
-
-Nx automatically updates TypeScript [project references](https://www.typescriptlang.org/docs/handbook/project-references.html) in `tsconfig.json` files to ensure they remain accurate based on your project dependencies (`import` or `require` statements). This sync is automatically done when running tasks such as `build` or `typecheck`, which require updated references to function correctly.
-
-To manually trigger the process to sync the project graph dependencies information to the TypeScript project references, run the following command:
-
-```sh
-npx nx sync
+# Deployment
+make deploy-all          # Deploy all packages
+make deploy-all-dry      # Dry run deploy all packages
 ```
 
-You can enforce that the TypeScript project references are always in the correct state when running in CI by adding a step to your CI job configuration that runs the following command:
+### Using Scripts Directly
 
-```sh
-npx nx sync:check
+```bash
+# Comprehensive deployment
+./scripts/deploy.sh --help                    # Show help
+./scripts/deploy.sh node                      # Deploy Node.js SDK
+./scripts/deploy.sh --all --dry-run          # Dry run all packages
+./scripts/deploy.sh --affected               # Deploy affected packages
+./scripts/deploy.sh node react --tag beta    # Deploy specific packages with beta tag
+
+# Individual package deployment
+./scripts/deploy-package.sh node patch latest false
+
+# Version management
+./scripts/version.sh patch all               # Bump patch for all
+./scripts/version.sh minor affected          # Bump minor for affected
+./scripts/version.sh patch "node react"      # Bump specific packages
+
+# Health check
+./scripts/check.sh                           # Run complete health check
 ```
 
-[Learn more about nx sync](https://nx.dev/reference/nx-commands#sync)
+## 📋 Package Management
 
+### Adding a New Package
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```bash
+# Create new library
+nx g @nx/js:lib new-package --directory=packages/client
 
-## Install Nx Console
+# Update the package configuration
+# Edit packages/client/new-package/project.json
+```
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+### Package Structure
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```
+packages/
+├── server/           # Server-side SDKs
+│   └── node/        # Node.js SDK
+└── client/          # Client-side SDKs
+    ├── react/       # React SDK (coming soon)
+    ├── vue/         # Vue SDK (coming soon)
+    └── angular/     # Angular SDK (coming soon)
+```
 
-## Useful links
+### Dependencies
 
-Learn more:
+Each package manages its own dependencies but shares common dev dependencies at the root level.
 
-- [Learn more about this workspace setup](https://nx.dev/nx-api/js?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## 🔄 CI/CD Pipeline
 
-And join the Nx community:
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### GitHub Actions Workflow
+
+- **On Pull Request**: Test and lint affected packages
+- **On Push to Main**: Test, build, and optionally deploy
+- **On Release**: Deploy all packages to npm
+- **On Push to Develop**: Deploy beta versions
+
+### Manual Deployment
+
+```bash
+# Check what will be deployed
+./scripts/deploy.sh --affected --dry-run
+
+# Deploy affected packages
+./scripts/deploy.sh --affected
+
+# Deploy specific package
+./scripts/deploy.sh node --tag latest
+
+# Deploy all packages (use with caution)
+./scripts/deploy.sh --all
+```
+
+## 🧪 Testing Strategy
+
+### Running Tests
+
+```bash
+# All tests
+npm run test
+
+# Affected tests only
+npm run test:affected
+
+# Specific package
+nx run node:test
+
+# With coverage
+nx run node:test --coverage
+```
+
+### Test Structure
+
+- Unit tests: `*.spec.ts` or `*.test.ts`
+- Integration tests: `*.integration.test.ts`
+- E2E tests: `*.e2e.test.ts`
+
+## 📊 Monitoring & Analytics
+
+### Nx Cloud Integration
+
+This repository is configured to use Nx Cloud for:
+
+- Distributed task execution
+- Build caching
+- Analytics and insights
+
+### Package Analytics
+
+```bash
+# View dependency graph
+npm run graph
+
+# View affected packages
+npm run affected:graph
+
+# Workspace analysis
+npx nx workspace-lint
+```
+
+## 🔧 Configuration
+
+### Nx Configuration
+
+- **nx.json**: Workspace configuration
+- **project.json**: Individual package configuration
+- **tsconfig.base.json**: Shared TypeScript configuration
+
+### Package Configuration
+
+Each package has its own:
+
+- `package.json`: Package metadata and dependencies
+- `tsconfig.json`: TypeScript configuration
+- `jest.config.js`: Test configuration
+- `project.json`: Nx project configuration
+
+## 📚 Documentation
+
+### Package Documentation
+
+- [Node.js SDK](./packages/server/node/README.md)
+- React SDK _(coming soon)_
+- Vue SDK _(coming soon)_
+- Angular SDK _(coming soon)_
+
+### API Documentation
+
+Each package maintains its own API documentation in its respective README.
+
+## 🚨 Troubleshooting
+
+### Common Issues
+
+#### Build Failures
+
+```bash
+# Clean and rebuild
+make clean
+make build
+
+# Check for dependency issues
+make check-deps
+```
+
+#### Test Failures
+
+```bash
+# Run tests with verbose output
+nx run node:test --verbose
+
+# Run specific test file
+nx run node:test --testPathPattern="FlagpoleClient"
+```
+
+#### Deployment Issues
+
+```bash
+# Check npm login status
+npm whoami
+
+# Dry run deployment
+./scripts/deploy.sh node --dry-run
+
+# Check package health
+./scripts/check.sh
+```
+
+### Getting Help
+
+1. Check the [troubleshooting docs](./docs/troubleshooting.md)
+2. Run `./scripts/check.sh` for health diagnostics
+3. Open an issue with the output of the health check
+
+## 🤝 Contributing
+
+### Development Workflow
+
+1. Create a feature branch
+2. Make changes to specific packages
+3. Run affected tests: `npm run test:affected`
+4. Commit changes with conventional commits
+5. Open a pull request
+
+### Commit Convention
+
+We use conventional commits:
+
+```
+feat(node): add new caching feature
+fix(react): resolve hook dependency issue
+docs(vue): update API documentation
+chore: update dependencies
+```
+
+### Pre-commit Hooks
+
+```bash
+# Install pre-commit hooks
+npx husky install
+
+# Run pre-commit checks manually
+make pre-commit
+```
+
+## 📈 Release Process
+
+### Automatic Releases
+
+1. Create a GitHub release
+2. CI automatically publishes packages to npm
+3. Version tags are created automatically
+
+### Manual Releases
+
+```bash
+# Bump version
+./scripts/version.sh minor all
+
+# Review changes
+git diff
+
+# Commit version bump
+git add .
+git commit -m "chore: bump version"
+
+# Deploy
+./scripts/deploy.sh --all
+```
+
+## 🔐 Security
+
+### Security Scanning
+
+```bash
+# Run security audit
+npm audit
+
+# Fix security issues
+npm audit fix
+
+# Check for vulnerabilities
+make check-deps
+```
+
+### Secrets Management
+
+- NPM tokens are stored in GitHub Secrets
+- API keys should never be committed
+- Use environment variables for sensitive data
+
+## 📄 License
+
+MIT © [Your Organization](https://github.com/your-username)
+
+---
+
+## 🎯 Best Practices Summary
+
+### ✅ Do's
+
+- Use affected commands for efficiency (`npm run test:affected`)
+- Run health checks before deployment (`./scripts/check.sh`)
+- Use dry runs before actual deployment (`--dry-run`)
+- Follow conventional commits
+- Test individual packages before deploying
+- Use proper versioning (semantic versioning)
+
+### ❌ Don'ts
+
+- Don't deploy all packages unless necessary
+- Don't skip tests before deployment
+- Don't commit node_modules or dist folders
+- Don't deploy without proper version bumps
+- Don't bypass the CI/CD pipeline for releases
+
+### 🎨 Recommended Workflow
+
+1. **Development**: Work on individual packages
+2. **Testing**: Use affected commands for efficiency
+3. **Integration**: Test package interactions
+4. **Deployment**: Use affected deployment for speed
+5. **Monitoring**: Watch for issues post-deployment
