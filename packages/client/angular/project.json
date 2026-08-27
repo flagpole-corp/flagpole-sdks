@@ -47,6 +47,11 @@
       "options": {
         "command": "rm -rf packages/client/angular/dist packages/client/angular/out-tsc"
       }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "packages/client/angular/dist"
+      }
     }
   },
   "tags": ["scope:client", "type:sdk", "platform:angular"]

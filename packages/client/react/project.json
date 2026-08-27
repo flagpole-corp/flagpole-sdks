@@ -72,6 +72,11 @@
       "options": {
         "command": "rm -rf dist/packages/client/react"
       }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/packages/client/react"
+      }
     }
   },
   "tags": ["scope:client", "type:sdk", "platform:react"]

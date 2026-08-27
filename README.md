@@ -336,28 +336,35 @@ make pre-commit
 
 ## 📈 Release Process
 
-### Automatic Releases
-
-1. Create a GitHub release
-2. CI automatically publishes packages to npm
-3. Version tags are created automatically
-
-### Manual Releases
+Releases run through [`nx release`](https://nx.dev/features/manage-releases). Each
+package is versioned **independently**; the current version is read from the npm
+registry (falling back to the version on disk), and release tags use the
+`{projectName}@{version}` pattern.
 
 ```bash
-# Bump version
-./scripts/version.sh minor all
+# Preview everything (version bumps, changelogs, publish plan)
+npm run release:dry-run
 
-# Review changes
-git diff
+# Version + changelog, then publish, in one interactive step
+npm run release
 
-# Commit version bump
-git add .
-git commit -m "chore: bump version"
-
-# Deploy
-./scripts/deploy.sh --all
+# Or drive the phases individually
+npx nx release version patch          # or minor / major / an explicit version
+npx nx release changelog <version>
+npx nx release publish
 ```
+
+`nx release version` runs `build`, `test`, and `lint` for every package first
+(`release.version.preVersionCommand`), writes the new version into each
+`packages/*/package.json`, and refreshes `package-lock.json`.
+
+`nx release publish` publishes each package from its **built** output directory
+(`nx-release-publish.packageRoot` in every `project.json`) — the `dist/packages/**`
+tree for the tsc-built packages, the package-local `dist/` for `vue` and `angular`.
+
+Publishing to npm needs `NPM_TOKEN`; GitHub Release creation is disabled by
+default (`release.changelog.projectChangelogs.createRelease: false`) — flip it on
+once a `GITHUB_TOKEN` is available in CI.
 
 ## 🔐 Security
 
