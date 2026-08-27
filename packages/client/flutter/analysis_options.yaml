@@ -1,0 +1,13 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+  errors:
+    todo: ignore
+
+linter:
+  rules:
+    - avoid_print
+    - prefer_final_locals
+    - prefer_relative_imports

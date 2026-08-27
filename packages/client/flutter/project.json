@@ -1,0 +1,54 @@
+{
+  "name": "flutter",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/client/flutter/lib",
+  "projectType": "library",
+  "targets": {
+    "install": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/flutter",
+        "command": "flutter pub get"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/flutter",
+        "commands": [
+          "dart format --output=none --set-exit-if-changed .",
+          "flutter analyze"
+        ],
+        "parallel": false
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/flutter",
+        "command": "flutter test"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/flutter",
+        "command": "dart pub publish --dry-run"
+      }
+    },
+    "publish": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["lint", "test"],
+      "options": {
+        "cwd": "packages/client/flutter",
+        "command": "dart pub publish --force"
+      },
+      "configurations": {
+        "dry-run": {
+          "command": "dart pub publish --dry-run"
+        }
+      }
+    }
+  },
+  "tags": ["scope:client", "type:sdk", "platform:flutter", "lang:dart"]
+}
