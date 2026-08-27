@@ -15,11 +15,11 @@
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "paths": {
+      "@flagpole/angular": ["packages/client/angular/src/lib/index.ts"],
       "@flagpole/node": ["packages/server/node/src/index.ts"],
       "@flagpole/react": ["packages/client/react/src/index.ts"],
       "@flagpole/react-native": ["packages/client/react-native/src/index.tsx"],
-      "@flagpole/vue": ["packages/client/vue/src/lib/index.ts"],
-      "@flagpole/angular": ["packages/client/angular/src/lib/index.ts"]
+      "@flagpole/vue": ["packages/client/vue/src/lib/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]
