@@ -4,6 +4,7 @@ import type { EvaluationContext } from '../types';
 
 // Extend Express Request interface
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- Express type augmentation requires a namespace
   namespace Express {
     interface Request {
       flagpole?: {

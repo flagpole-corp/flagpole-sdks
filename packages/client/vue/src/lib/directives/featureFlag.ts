@@ -77,10 +77,8 @@ export const featureFlagDirective = {
     const isEnabled = service.isFeatureEnabled(flagName);
     updateElementVisibility(el, isEnabled, isInverted);
 
-    // Watch for changes
-    const unwatchFlags = service.flags.value;
-    // Note: In a real implementation, you'd want to watch the reactive flags
-    // This is a simplified version
+    // Note: a full implementation would watch the reactive flags here and
+    // re-run updateElementVisibility on change. This is a simplified version.
   },
 
   updated(el: FeatureFlagElement, binding: DirectiveBinding, vnode: VNode) {

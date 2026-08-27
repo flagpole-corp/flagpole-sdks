@@ -1,5 +1,3 @@
-import { Platform } from "react-native";
-
 const ENVIRONMENTS = {
   development: {
     API_URL: "http://localhost:5000",

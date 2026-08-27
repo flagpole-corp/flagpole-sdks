@@ -11,7 +11,7 @@ export const FeatureFlagProvider: FC<FeatureFlagProviderProps> = ({
   environments,
   children,
 }): JSX.Element => {
-  const [socket, setSocket] = useState<Socket | null>(null);
+  const [, setSocket] = useState<Socket | null>(null);
   const [flags, setFlags] = useState<Record<string, FeatureFlag>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);

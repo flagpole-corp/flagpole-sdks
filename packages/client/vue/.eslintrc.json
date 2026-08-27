@@ -1,17 +1,5 @@
 {
   "extends": ["../../../.eslintrc.json"],
-  "ignorePatterns": ["!**/*", "dist", "coverage", "jest.config.ts", "vite.config.ts"],
-  "overrides": [
-    {
-      "files": ["*.ts", "*.tsx", "*.js", "*.jsx"],
-      "rules": {}
-    },
-    {
-      "files": ["*.json"],
-      "parser": "jsonc-eslint-parser",
-      "rules": {
-        "@nx/dependency-checks": "error"
-      }
-    }
-  ]
+  "ignorePatterns": ["!**/*", "dist", "out-tsc", "coverage", "jest.config.ts", "vite.config.ts"],
+  "overrides": []
 }

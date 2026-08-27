@@ -1,4 +1,4 @@
-import { ref, reactive, type Ref } from "vue";
+import { ref, type Ref } from "vue";
 import { io, type Socket } from "socket.io-client";
 import type { FeatureFlag, Environment, FeatureFlagConfig } from "../types";
 import { DEFAULT_CONFIG } from "../config/config";

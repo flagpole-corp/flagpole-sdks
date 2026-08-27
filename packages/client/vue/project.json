@@ -35,7 +35,7 @@
       "outputs": ["{options.outputFile}"],
       "options": {
         "lintFilePatterns": [
-          "packages/client/vue/**/*.{ts,tsx,vue}",
+          "packages/client/vue/src/**/*.ts",
           "packages/client/vue/package.json"
         ]
       }

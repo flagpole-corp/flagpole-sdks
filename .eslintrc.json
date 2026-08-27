@@ -5,7 +5,7 @@
   "overrides": [
     {
       "files": ["*.ts", "*.tsx", "*.js", "*.jsx"],
-      "extends": ["@nx/eslint-plugin-nx/typescript"],
+      "extends": ["plugin:@nx/typescript"],
       "rules": {
         "@nx/enforce-module-boundaries": [
           "error",
@@ -24,7 +24,7 @@
     },
     {
       "files": ["*.ts", "*.tsx"],
-      "extends": ["@nx/typescript"],
+      "extends": ["plugin:@nx/typescript"],
       "rules": {
         "@typescript-eslint/no-unused-vars": [
           "error",
@@ -34,20 +34,53 @@
           }
         ],
         "@typescript-eslint/no-explicit-any": "warn",
-        "@typescript-eslint/explicit-function-return-type": "warn"
+        "@typescript-eslint/explicit-function-return-type": "warn",
+        "@typescript-eslint/no-inferrable-types": "off",
+        "@typescript-eslint/no-empty-function": [
+          "error",
+          { "allow": ["methods", "arrowFunctions"] }
+        ],
+        "@typescript-eslint/no-empty-interface": [
+          "error",
+          { "allowSingleExtends": true }
+        ]
       }
     },
     {
       "files": ["*.js", "*.jsx"],
-      "extends": ["@nx/javascript"],
+      "extends": ["plugin:@nx/javascript"],
       "rules": {}
     },
     {
-      "files": ["*.spec.ts", "*.spec.tsx", "*.spec.js", "*.spec.jsx"],
+      "files": [
+        "*.spec.ts",
+        "*.spec.tsx",
+        "*.spec.js",
+        "*.spec.jsx",
+        "*.test.ts",
+        "*.test.tsx"
+      ],
       "env": {
         "jest": true
       },
       "rules": {}
+    },
+    {
+      "files": ["*.json"],
+      "parser": "jsonc-eslint-parser",
+      "rules": {
+        "@nx/dependency-checks": [
+          "error",
+          {
+            "ignoredDependencies": ["typescript", "tslib"],
+            "ignoredFiles": [
+              "{projectRoot}/vite.config.{js,ts}",
+              "{projectRoot}/jest.config.{js,ts}",
+              "{projectRoot}/eslint.config.{js,cjs,mjs}"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

@@ -19,7 +19,7 @@ export class FeatureFlagGuard implements CanActivate {
 
   canActivate(
     route: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot
+    _state: RouterStateSnapshot
   ): Observable<boolean> | Promise<boolean> | boolean {
     const flagName = route.data["featureFlag"] as string;
     const redirectTo = route.data["redirectTo"] as string;

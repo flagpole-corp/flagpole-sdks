@@ -1,4 +1,4 @@
-import { inject, computed, type ComputedRef, type Ref } from "vue";
+import { inject, computed, type ComputedRef } from "vue";
 import type { FeatureFlag } from "../types";
 import { FEATURE_FLAG_SERVICE_KEY } from "../utils/symbols";
 
