@@ -14,6 +14,7 @@
     "publish:affected": "nx affected -t publish",
     "publish:node": "nx run node:publish",
     "publish:react": "nx run react:publish",
+    "publish:react-native": "nx run react-native:publish",
     "publish:vue": "nx run vue:publish",
     "publish:angular": "nx run angular:publish",
     "version:patch": "nx release version patch",

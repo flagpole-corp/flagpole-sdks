@@ -8,11 +8,23 @@ A comprehensive monorepo containing all Flagpole feature flag SDKs for different
 
 - **[@flagpole/node](./packages/server/node)** - Node.js SDK with Express middleware support
 
-### Client-Side SDKs _(Coming Soon)_
+### Client-Side SDKs
 
-- **[@flagpole/react](./packages/client/react)** - React SDK with hooks and context
-- **[@flagpole/vue](./packages/client/vue)** - Vue 3 SDK with composables
-- **[@flagpole/angular](./packages/client/angular)** - Angular SDK with services and directives
+- **[@flagpole/react](./packages/client/react)** - React SDK with hooks, context, and an HOC
+- **[@flagpole/react-native](./packages/client/react-native)** - React Native SDK with app-state-aware WebSocket handling
+- **[@flagpole/vue](./packages/client/vue)** - Vue 3 SDK with composables, a directive, and a plugin
+- **[@flagpole/angular](./packages/client/angular)** - Angular SDK with a service, directive, pipe, and route guard
+
+### Build tooling per package
+
+Nx orchestrates every package (caching, `affected`, `run-many`), but each one keeps the
+build that suits its framework:
+
+| Package | `build` runs | Output |
+| --- | --- | --- |
+| `node`, `react`, `react-native` | `@nx/js:tsc` + `tools/scripts/finalize-package-json.mjs` | `dist/packages/<path>` |
+| `vue` | `vite build` (library mode) | `packages/client/vue/dist` |
+| `angular` | `ng-packagr` | `packages/client/angular/dist` |
 
 ## 🚀 Quick Start
 
@@ -131,12 +143,13 @@ nx g @nx/js:lib new-package --directory=packages/client
 
 ```
 packages/
-├── server/           # Server-side SDKs
-│   └── node/        # Node.js SDK
-└── client/          # Client-side SDKs
-    ├── react/       # React SDK (coming soon)
-    ├── vue/         # Vue SDK (coming soon)
-    └── angular/     # Angular SDK (coming soon)
+├── server/              # Server-side SDKs
+│   └── node/            # @flagpole/node
+└── client/              # Client-side SDKs
+    ├── react/           # @flagpole/react
+    ├── react-native/    # @flagpole/react-native
+    ├── vue/             # @flagpole/vue
+    └── angular/         # @flagpole/angular
 ```
 
 ### Dependencies
@@ -237,9 +250,10 @@ Each package has its own:
 ### Package Documentation
 
 - [Node.js SDK](./packages/server/node/README.md)
-- React SDK _(coming soon)_
-- Vue SDK _(coming soon)_
-- Angular SDK _(coming soon)_
+- [React SDK](./packages/client/react/README.md)
+- [React Native SDK](./packages/client/react-native/README.md)
+- [Vue SDK](./packages/client/vue/README.md)
+- [Angular SDK](./packages/client/angular/README.md)
 
 ### API Documentation
 
