@@ -4,14 +4,29 @@
   "sourceRoot": "packages/server/node/src",
   "projectType": "library",
   "targets": {
-    "build": {
+    "compile": {
       "executor": "@nx/js:tsc",
       "outputs": ["{options.outputPath}"],
       "options": {
         "outputPath": "dist/packages/server/node",
         "main": "packages/server/node/src/index.ts",
         "tsConfig": "packages/server/node/tsconfig.lib.json",
-        "assets": ["packages/server/node/*.md", "packages/server/node/LICENSE"]
+        "rootDir": "packages/server/node/src",
+        "assets": [
+          {
+            "input": "packages/server/node",
+            "glob": "README.md",
+            "output": "."
+          }
+        ]
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["compile"],
+      "outputs": ["{workspaceRoot}/dist/packages/server/node"],
+      "options": {
+        "command": "node tools/scripts/finalize-package-json.mjs dist/packages/server/node"
       }
     },
     "test": {
@@ -38,7 +53,6 @@
         ]
       }
     },
-
     "publish": {
       "executor": "nx:run-commands",
       "dependsOn": ["build", "test", "lint"],
@@ -48,15 +62,9 @@
       },
       "configurations": {
         "dry-run": {
-          "command": "npm publish --dry-run",
+          "command": "npm pack --dry-run",
           "cwd": "dist/packages/server/node"
         }
-      }
-    },
-    "version": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "npm version"
       }
     },
     "clean": {

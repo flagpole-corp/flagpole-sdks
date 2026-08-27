@@ -72,7 +72,7 @@
         "@nx/dependency-checks": [
           "error",
           {
-            "ignoredDependencies": ["typescript", "tslib"],
+            "ignoredDependencies": ["typescript", "tslib", "express"],
             "ignoredFiles": [
               "{projectRoot}/vite.config.{js,ts}",
               "{projectRoot}/jest.config.{js,ts}",
