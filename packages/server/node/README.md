@@ -1,81 +1,77 @@
-# Flagpole Node.js SDK
+# @flagpole/node
 
-Server-side Node.js SDK for the Flagpole feature flag management system. Provides real-time feature flag updates, caching, Express.js middleware, decorators, and comprehensive server-side feature flag management.
+Server-side Node.js SDK for [Flagpole](https://useflagpole.dev) feature flags —
+flag client with an in-memory cache, real-time updates over WebSocket, Express
+middleware, and method/class decorators.
+
+Part of the [flagpole-sdks](https://github.com/flagpole-corp/flagpole-sdks)
+monorepo. **Full documentation:** <https://docs.useflagpole.dev/server/nodejs>
 
 ## Installation
 
 ```bash
-npm install @flagpole/node socket.io-client node-fetch
-# or
-yarn add @flagpole/node socket.io-client node-fetch
+npm install @flagpole/node
 ```
 
-## Quick Start
-
-### Basic Usage
+## Quick start
 
 ```typescript
 import { FlagpoleClient } from '@flagpole/node';
 
 const client = new FlagpoleClient({
-  apiKey: 'your-api-key-here',
-  environments: ['development'],
-  cache: {
-    enabled: true,
-    ttl: 300, // 5 minutes
-  },
-  fallbacks: {
-    'new-feature': false,
-  },
+  apiKey: 'fp_live_your_api_key',
+  environments: ['production'],
+  cache: { enabled: true, ttl: 300 },
+  fallbacks: { 'new-feature': false },
 });
 
-// Initialize client
 await client.initialize();
 
-// Check feature flags
-const isEnabled = await client.isFeatureEnabled('new-feature');
-console.log('Feature enabled:', isEnabled);
+const enabled = await client.isFeatureEnabled('new-feature');
 
-// With evaluation context
-const isPremium = await client.isFeatureEnabled('premium-feature', {
+// With an evaluation context
+const premium = await client.isFeatureEnabled('premium-feature', {
   userId: 'user-123',
   userType: 'premium',
 });
 ```
 
-### Express.js Integration
+### Express middleware
 
 ```typescript
 import express from 'express';
-import {
-  FlagpoleClient,
-  flagpoleMiddleware,
-  requireFeatureFlag,
-} from '@flagpole/node';
+import { FlagpoleClient, flagpoleMiddleware, requireFeatureFlag } from '@flagpole/node';
 
 const app = express();
-const client = new FlagpoleClient({ apiKey: 'your-api-key' });
+const client = new FlagpoleClient({ apiKey: 'fp_live_your_api_key' });
+await client.initialize();
 
-// Use middleware
 app.use(flagpoleMiddleware(client));
 
-// Protected route
 app.get('/beta', requireFeatureFlag('beta-access'), (req, res) => {
-  res.json({ message: 'Beta feature!' });
+  res.json({ ok: true });
 });
 
-// Check flags in route handler
 app.get('/dashboard', async (req, res) => {
-  const showAdvanced = await req.flagpole!.isFeatureEnabled(
-    'advanced-dashboard'
-  );
-  res.json({ advanced: showAdvanced });
+  const advanced = await req.flagpole!.isFeatureEnabled('advanced-dashboard');
+  res.json({ advanced });
 });
 ```
 
-## Features
+`express` is an optional peer dependency — install it only if you use the
+middleware.
 
-✅ **Real-time Updates** - WebSocket integration for instant flag changes  
-✅ **Caching** - Built-in memory cache with TTL support  
-✅ **Express Middleware** - Easy integration with Express.js applications  
-✅ **Decorators** - Method and class decorators for clean code
+## What's exported
+
+- `FlagpoleClient` — the flag client
+- `flagpoleMiddleware`, `requireFeatureFlag`, `conditionalMiddleware` — Express
+- `FeatureFlag`, `FeatureFlagClass`, `FeatureFlagProperty` — decorators
+- `ABTest`, `FlagPoller`, `withFeatureFlag`, `checkMultipleFlags`,
+  `createFlagValidator`, `createEnvironmentAwareClient` — helpers
+- `MemoryCache`, `HttpClient`, `ConsoleLogger` / `NoOpLogger` / `createLogger`
+
+See the [docs](https://docs.useflagpole.dev/server/nodejs) for the full API.
+
+## License
+
+MIT
