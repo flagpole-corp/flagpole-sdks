@@ -1,0 +1,66 @@
+{
+  "name": "vue",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/client/vue/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/dist"],
+      "options": {
+        "cwd": "packages/client/vue",
+        "commands": [
+          "vite build",
+          "node ../../../tools/scripts/finalize-package-json.mjs dist --copy-from .",
+          "node -e \"require('fs').copyFileSync('README.md','dist/README.md')\""
+        ],
+        "parallel": false
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/vue",
+        "command": "vue-tsc --noEmit -p tsconfig.json"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/vue",
+        "command": "vitest run --passWithNoTests"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": {
+        "lintFilePatterns": [
+          "packages/client/vue/**/*.{ts,tsx,vue}",
+          "packages/client/vue/package.json"
+        ]
+      }
+    },
+    "publish": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "npm publish --access public",
+        "cwd": "packages/client/vue/dist"
+      },
+      "configurations": {
+        "dry-run": {
+          "command": "npm publish --dry-run",
+          "cwd": "packages/client/vue/dist"
+        }
+      }
+    },
+    "clean": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "rm -rf packages/client/vue/dist"
+      }
+    }
+  },
+  "tags": ["scope:client", "type:sdk", "platform:vue"]
+}
