@@ -1,0 +1,78 @@
+{
+  "name": "react-native",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/client/react-native/src",
+  "projectType": "library",
+  "targets": {
+    "compile": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/packages/client/react-native",
+        "main": "packages/client/react-native/src/index.tsx",
+        "tsConfig": "packages/client/react-native/tsconfig.lib.json",
+        "rootDir": "packages/client/react-native/src",
+        "assets": [
+          {
+            "input": "packages/client/react-native",
+            "glob": "README.md",
+            "output": "."
+          }
+        ]
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["compile"],
+      "outputs": ["{workspaceRoot}/dist/packages/client/react-native"],
+      "options": {
+        "command": "node tools/scripts/finalize-package-json.mjs dist/packages/client/react-native"
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "packages/client/react-native/jest.config.ts",
+        "passWithNoTests": true
+      },
+      "configurations": {
+        "ci": {
+          "ci": true,
+          "coverageReporters": ["text", "lcov"]
+        }
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": {
+        "lintFilePatterns": [
+          "packages/client/react-native/**/*.{ts,tsx}",
+          "packages/client/react-native/package.json"
+        ]
+      }
+    },
+    "publish": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "npm publish --access public",
+        "cwd": "dist/packages/client/react-native"
+      },
+      "configurations": {
+        "dry-run": {
+          "command": "npm publish --dry-run",
+          "cwd": "dist/packages/client/react-native"
+        }
+      }
+    },
+    "clean": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "rm -rf dist/packages/client/react-native"
+      }
+    }
+  },
+  "tags": ["scope:client", "type:sdk", "platform:react-native"]
+}
