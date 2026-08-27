@@ -35,4 +35,8 @@ enum FlagpoleEnvironment {
 
 /// The recognised flag environments. Passing a flag environment that is not in
 /// this list will simply never match.
-const List<String> kFlagpoleEnvironments = ['development', 'staging', 'production'];
+const List<String> kFlagpoleEnvironments = [
+  'development',
+  'staging',
+  'production',
+];
