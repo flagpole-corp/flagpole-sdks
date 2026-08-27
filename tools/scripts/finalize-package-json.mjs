@@ -7,10 +7,11 @@
  *    and never overwrites a pre-existing `types`.
  *  - `vite build` (library mode) emits no package.json at all.
  *
- * This script normalises `main`, `module`, `types`, `exports` and the `files`
- * allowlist against whatever actually landed in <outputPath>. When the source
- * package.json is not already in <outputPath> (the vite case) pass --copy-from
- * to seed it first.
+ * This script normalises `main`, `module`, `types`, `exports`, strips the
+ * `files` allowlist and any lifecycle `scripts` (a stray `prepublishOnly`
+ * would re-run a bare `tsc` from inside `dist/`), against whatever actually
+ * landed in <outputPath>. When the source package.json is not already in
+ * <outputPath> (the vite case) pass --copy-from to seed it first.
  *
  * Usage:
  *   node tools/scripts/finalize-package-json.mjs <outputPath> [entry] [--copy-from <dir>]
@@ -68,6 +69,11 @@ if (pkg['react-native'] !== undefined) pkg['react-native'] = pkg.main;
 
 // Published from the built directory itself, so ship everything in it.
 delete pkg.files;
+
+// Lifecycle scripts must not travel with the published package — a copied-in
+// `prepublishOnly` / `prepare` would re-run the source build from inside dist/.
+delete pkg.scripts;
+delete pkg.devDependencies;
 
 const dot = {};
 if (types) dot.types = types;
