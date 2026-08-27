@@ -72,6 +72,11 @@
       "options": {
         "command": "rm -rf dist/packages/client/react-native"
       }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/packages/client/react-native"
+      }
     }
   },
   "tags": ["scope:client", "type:sdk", "platform:react-native"]

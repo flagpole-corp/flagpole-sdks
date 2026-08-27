@@ -59,6 +59,11 @@
       "options": {
         "command": "rm -rf packages/client/vue/dist"
       }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "packages/client/vue/dist"
+      }
     }
   },
   "tags": ["scope:client", "type:sdk", "platform:vue"]

@@ -72,6 +72,11 @@
       "options": {
         "command": "rm -rf dist/packages/server/node"
       }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/packages/server/node"
+      }
     }
   },
   "tags": ["scope:server", "type:sdk", "platform:node"]

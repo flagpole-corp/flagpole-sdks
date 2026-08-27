@@ -47,21 +47,23 @@
     }
   },
   "release": {
+    "projects": ["node", "react", "react-native", "vue", "angular"],
+    "projectsRelationship": "independent",
+    "releaseTagPattern": "{projectName}@{version}",
     "version": {
       "preVersionCommand": "npx nx run-many -t build test lint",
       "generatorOptions": {
-        "packageRoot": "dist/packages/{projectName}",
-        "currentVersionResolver": "git-tag"
+        "currentVersionResolver": "registry",
+        "fallbackCurrentVersionResolver": "disk",
+        "updateDependents": "never"
       }
     },
     "changelog": {
-      "workspaceChangelog": {
-        "createRelease": "github"
-      },
       "projectChangelogs": {
-        "createRelease": "github",
+        "createRelease": false,
         "entryWhenNoChanges": false
-      }
+      },
+      "workspaceChangelog": false
     }
   }
 }
