@@ -1,0 +1,57 @@
+name: Release
+
+# Manual release: bumps versions, writes changelogs, tags, and publishes to npm.
+# Run from the Actions tab; pick the version specifier for this release.
+on:
+  workflow_dispatch:
+    inputs:
+      specifier:
+        description: 'Version bump (patch | minor | major | prerelease | explicit x.y.z)'
+        required: true
+        default: 'patch'
+      dry-run:
+        description: 'Preview only — no writes, tags, or publish'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: nx release
+        run: |
+          npx nx release ${{ inputs.specifier }} \
+            ${{ inputs.dry-run == true && '--dry-run' || '--yes' }} \
+            --verbose
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: 'true'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
