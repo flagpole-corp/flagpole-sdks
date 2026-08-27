@@ -1,0 +1,40 @@
+{
+  "name": "@flagpole/vue",
+  "version": "0.0.1",
+  "description": "Vue 3 SDK for the Flagpole feature flag management system",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*",
+    "README.md"
+  ],
+  "keywords": [
+    "vue",
+    "vue3",
+    "feature-flags",
+    "feature-toggles",
+    "flagpole",
+    "a/b-testing",
+    "composables"
+  ],
+  "author": "Flagpole <flagpole.cloud@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flagpole-corp/flagpole-sdks.git",
+    "directory": "packages/client/vue"
+  },
+  "bugs": {
+    "url": "https://github.com/flagpole-corp/flagpole-sdks/issues"
+  },
+  "homepage": "https://useflagpole.dev",
+  "peerDependencies": {
+    "vue": "^3.3.0",
+    "socket.io-client": "^4.7.2"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  }
+}

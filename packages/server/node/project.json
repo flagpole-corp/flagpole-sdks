@@ -38,20 +38,17 @@
         ]
       }
     },
+
     "publish": {
       "executor": "nx:run-commands",
       "dependsOn": ["build", "test", "lint"],
       "options": {
-        "command": "npm publish",
+        "command": "npm publish --access public",
         "cwd": "dist/packages/server/node"
       },
       "configurations": {
         "dry-run": {
           "command": "npm publish --dry-run",
-          "cwd": "dist/packages/server/node"
-        },
-        "beta": {
-          "command": "npm publish --tag beta",
           "cwd": "dist/packages/server/node"
         }
       }

@@ -1,0 +1,5 @@
+{
+  "extends": ["../../../.eslintrc.json"],
+  "ignorePatterns": ["!**/*", "dist", "out-tsc", "coverage", "jest.config.ts", "vite.config.ts"],
+  "overrides": []
+}

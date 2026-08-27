@@ -84,6 +84,7 @@ export class ABTest {
     client: FlagpoleClient,
     testName: string,
     variants: string[],
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- TODO: context is accepted but not yet forwarded to flag evaluation
     context?: EvaluationContext
   ) {
     this.client = client;

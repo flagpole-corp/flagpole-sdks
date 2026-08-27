@@ -288,6 +288,7 @@ export class FlagpoleClient {
    */
   private evaluateFlag(
     flag: FeatureFlag,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- TODO: evaluation context is not yet applied to flag conditions
     context?: EvaluationContext
   ): boolean {
     if (!flag.isEnabled) {

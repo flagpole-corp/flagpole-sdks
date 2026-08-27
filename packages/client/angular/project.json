@@ -1,0 +1,53 @@
+{
+  "name": "angular",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/client/angular/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/dist"],
+      "options": {
+        "cwd": "packages/client/angular",
+        "command": "ng-packagr -p ng-package.json -c tsconfig.json"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node -e \"console.log('angular: no unit tests configured')\""
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": {
+        "lintFilePatterns": [
+          "packages/client/angular/src/**/*.ts",
+          "packages/client/angular/package.json"
+        ]
+      }
+    },
+    "publish": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "npm publish --access public",
+        "cwd": "packages/client/angular/dist"
+      },
+      "configurations": {
+        "dry-run": {
+          "command": "npm publish --dry-run",
+          "cwd": "packages/client/angular/dist"
+        }
+      }
+    },
+    "clean": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "rm -rf packages/client/angular/dist packages/client/angular/out-tsc"
+      }
+    }
+  },
+  "tags": ["scope:client", "type:sdk", "platform:angular"]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "@flagpole/react-native",
+  "version": "0.0.2",
+  "description": "React Native SDK for the Flagpole feature flag management system",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "react-native": "dist/index.js",
+  "files": [
+    "dist/**/*",
+    "README.md"
+  ],
+  "keywords": [
+    "react-native",
+    "feature-flags",
+    "feature-toggles",
+    "flagpole",
+    "mobile"
+  ],
+  "author": "Flagpole <flagpole.cloud@gmail.com>",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flagpole-corp/flagpole-sdks.git",
+    "directory": "packages/client/react-native"
+  },
+  "bugs": {
+    "url": "https://github.com/flagpole-corp/flagpole-sdks/issues"
+  },
+  "homepage": "https://useflagpole.dev",
+  "peerDependencies": {
+    "react": ">=16.8.0",
+    "react-native": ">=0.60.0"
+  },
+  "dependencies": {
+    "socket.io-client": "^4.8.1"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  }
+}

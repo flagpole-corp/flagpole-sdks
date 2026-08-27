@@ -1,0 +1,78 @@
+{
+  "name": "react",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/client/react/src",
+  "projectType": "library",
+  "targets": {
+    "compile": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/packages/client/react",
+        "main": "packages/client/react/src/index.ts",
+        "tsConfig": "packages/client/react/tsconfig.lib.json",
+        "rootDir": "packages/client/react/src",
+        "assets": [
+          {
+            "input": "packages/client/react",
+            "glob": "README.md",
+            "output": "."
+          }
+        ]
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["compile"],
+      "outputs": ["{workspaceRoot}/dist/packages/client/react"],
+      "options": {
+        "command": "node tools/scripts/finalize-package-json.mjs dist/packages/client/react"
+      }
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "packages/client/react/jest.config.ts",
+        "passWithNoTests": true
+      },
+      "configurations": {
+        "ci": {
+          "ci": true,
+          "coverageReporters": ["text", "lcov"]
+        }
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "outputs": ["{options.outputFile}"],
+      "options": {
+        "lintFilePatterns": [
+          "packages/client/react/**/*.{ts,tsx}",
+          "packages/client/react/package.json"
+        ]
+      }
+    },
+    "publish": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "npm publish --access public",
+        "cwd": "dist/packages/client/react"
+      },
+      "configurations": {
+        "dry-run": {
+          "command": "npm publish --dry-run",
+          "cwd": "dist/packages/client/react"
+        }
+      }
+    },
+    "clean": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "rm -rf dist/packages/client/react"
+      }
+    }
+  },
+  "tags": ["scope:client", "type:sdk", "platform:react"]
+}
