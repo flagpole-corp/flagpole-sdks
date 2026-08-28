@@ -28,6 +28,7 @@ from .models import EvaluationContext, FeatureFlag
 __version__ = "0.0.1"
 
 __all__ = [
+    "__version__",
     "ENVIRONMENTS",
     "EvaluationContext",
     "FeatureDisabledError",
@@ -38,5 +39,4 @@ __all__ = [
     "FlagpoleError",
     "FlagpoleNotInitializedError",
     "require_feature_flag",
-    "__version__",
 ]

@@ -5,7 +5,12 @@ import json
 import pytest
 import responses
 
-from flagpole_sdk import FeatureFlag, FlagpoleAPIError, FlagpoleClient, FlagpoleEnvironment
+from flagpole_sdk import (
+    FeatureFlag,
+    FlagpoleAPIError,
+    FlagpoleClient,
+    FlagpoleEnvironment,
+)
 
 _SDK_URL = f"{FlagpoleEnvironment.PRODUCTION.api_url}/api/feature-flags/sdk"
 
@@ -122,5 +127,5 @@ def test_refresh_rereads() -> None:
 
 
 def test_api_key_required() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="api_key"):
         FlagpoleClient("")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 from types import TracebackType
@@ -110,10 +111,8 @@ class FlagpoleClient:
     def close(self) -> None:
         """Disconnect the WebSocket and release resources."""
         if self._sio is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._sio.disconnect()
-            except Exception:  # noqa: BLE001 - best effort on shutdown
-                pass
             self._sio = None
         if self._owns_session:
             self._session.close()
@@ -283,7 +282,7 @@ class FlagpoleClient:
                 wait_timeout=10,
             )
             self._sio = sio
-        except Exception as exc:  # noqa: BLE001 - realtime is best effort
+        except Exception as exc:  # realtime is best effort
             self._log.warning("websocket connect failed: %s", exc)
 
     # -- flag-set mutation (also the socket event handlers) --------------

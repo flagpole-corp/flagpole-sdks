@@ -5,7 +5,12 @@ import json
 import pytest
 import responses
 
-from flagpole_sdk import FeatureDisabledError, FlagpoleClient, FlagpoleEnvironment, require_feature_flag
+from flagpole_sdk import (
+    FeatureDisabledError,
+    FlagpoleClient,
+    FlagpoleEnvironment,
+    require_feature_flag,
+)
 
 _SDK_URL = f"{FlagpoleEnvironment.PRODUCTION.api_url}/api/feature-flags/sdk"
 

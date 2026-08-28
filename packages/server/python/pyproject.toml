@@ -66,6 +66,15 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PT"]
 
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection idiom.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path"]
+
+[tool.ruff.lint.per-file-ignores]
+"examples/*" = ["E501"]
+"tests/*" = ["E501"]
+"src/flagpole_sdk/integrations/*" = ["E501"]  # long lines in usage docstrings
+
 [tool.mypy]
 python_version = "3.9"
 files = ["src/flagpole_sdk"]

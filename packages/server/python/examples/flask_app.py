@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from flask import Flask, g, jsonify
 
-from flagpole_sdk import FlagpoleClient
-from flagpole_sdk.integrations.flask import Flagpole
-from flagpole_sdk.integrations.flask import require_feature_flag
+from flagpole_sdk.integrations.flask import Flagpole, require_feature_flag
 
 app = Flask(__name__)
 app.config["FLAGPOLE_API_KEY"] = "fp_live_your_api_key"
