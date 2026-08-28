@@ -18,7 +18,7 @@ env:
 
 jobs:
   verify:
-    name: lint · build · test
+    name: lint · build · test (js)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +30,41 @@ jobs:
 
       - run: npm ci
 
-      - name: lint / build / test all packages
-        run: npx nx run-many -t lint build test --parallel=3 --verbose
+      - name: lint / build / test all JS packages
+        run: npx nx run-many -t lint build test --exclude=flutter --parallel=3 --verbose
 
       - name: dependency audit (advisory)
         run: npm audit --audit-level=high || true
+
+  flutter:
+    name: format · analyze · test (flutter)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/client/flutter
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - run: flutter --version
+
+      - run: flutter pub get
+
+      - run: flutter analyze
+
+      - run: flutter test
+
+      - name: analyze example
+        working-directory: packages/client/flutter/example
+        run: |
+          flutter pub get
+          flutter analyze
+
+      # Advisory until the package is first formatted with the Dart toolchain.
+      # TODO: drop `continue-on-error` once `dart format .` has been run.
+      - name: check formatting
+        continue-on-error: true
+        run: dart format --output=none --set-exit-if-changed .

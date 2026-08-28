@@ -8,6 +8,13 @@ out-tsc
 # dependencies
 node_modules
 
+# Dart / Flutter (packages/client/flutter)
+.dart_tool/
+packages/client/flutter/**/pubspec.lock
+packages/client/flutter/**/build/
+packages/client/flutter/.flutter-plugins
+packages/client/flutter/.flutter-plugins-dependencies
+
 # IDEs and editors
 /.idea
 .project

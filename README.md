@@ -12,8 +12,14 @@ together in one Nx-managed monorepo.
 | [`@flagpole/react-native`](packages/client/react-native) | React Native — the React API plus app-state-aware WebSocket handling |
 | [`@flagpole/vue`](packages/client/vue) | Vue 3 — composables, `v-feature-flag` directive, plugin |
 | [`@flagpole/angular`](packages/client/angular) | Angular — service, structural directive, pipe, route guard |
+| [`flagpole`](packages/client/flutter) (Dart) | Flutter — `FlagpoleScope`, `FeatureFlagBuilder` / `FeatureGate` widgets, `context.isFeatureEnabled` |
 
 **Full usage documentation:** <https://docs.useflagpole.dev>
+
+> The Flutter package is Dart, not JavaScript. It lives in this repo for
+> discoverability but has its own toolchain (`flutter` / `dart`) and publishes to
+> pub.dev — Nx, npm, and `nx release` do not manage it. See
+> [`packages/client/flutter`](packages/client/flutter).
 
 Each package's own README covers install + a quick start; the docs site has the
 long-form guides.
@@ -38,10 +44,17 @@ npx nx run-many -t build
 
 | Command | What it does |
 | --- | --- |
-| `npx nx run-many -t build lint test` | build, lint and test every package |
+| `npx nx run-many -t build lint test --exclude=flutter` | build, lint and test every JS package |
 | `npx nx run <project>:build` | one package — `node`, `react`, `react-native`, `vue`, `angular` |
 | `npx nx affected -t lint test build` | only the projects touched since `main` |
 | `npx nx graph` | interactive project graph |
+
+The Flutter package (`flutter`) needs the Flutter SDK; run it on its own:
+
+```bash
+cd packages/client/flutter
+flutter pub get && flutter analyze && flutter test
+```
 
 There are `npm run` aliases for the common ones (`build`, `test`, `lint`,
 `build:affected`, …) — see `package.json`.
@@ -56,6 +69,7 @@ the build that suits its framework:
 | `node`, `react`, `react-native` | `@nx/js:tsc` + `tools/scripts/finalize-package-json.mjs` | `dist/packages/<path>` |
 | `vue` | Vite (library mode) | `packages/client/vue/dist` |
 | `angular` | ng-packagr | `packages/client/angular/dist` |
+| `flutter` | `flutter` / `dart` — a thin `nx:run-commands` wrapper, run in its own CI job | published to pub.dev |
 
 `finalize-package-json.mjs` rewrites `main` / `module` / `types` / `exports` in
 the built `package.json` to match the actual (flattened) output — `@nx/js:tsc`
