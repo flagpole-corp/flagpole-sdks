@@ -1,0 +1,37 @@
+name: Format Flutter
+
+# Runs `dart format` on packages/client/flutter and commits the result to the
+# current branch. Trigger it from the Actions tab (no local Dart toolchain
+# needed).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: dart format
+        working-directory: packages/client/flutter
+        run: dart format .
+
+      - name: commit
+        run: |
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "Already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style(flutter): dart format"
+          git push
