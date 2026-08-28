@@ -1,0 +1,51 @@
+{
+  "name": "python",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/server/python/src",
+  "projectType": "library",
+  "targets": {
+    "install": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/python",
+        "command": "pip install -e \".[dev]\""
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/python",
+        "commands": ["ruff check .", "ruff format --check .", "mypy"],
+        "parallel": false
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/python",
+        "command": "pytest"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/python",
+        "command": "python -m build"
+      }
+    },
+    "publish": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["lint", "test"],
+      "options": {
+        "cwd": "packages/server/python",
+        "command": "python -m build && python -m twine upload dist/*"
+      },
+      "configurations": {
+        "dry-run": {
+          "command": "python -m build && python -m twine check dist/*"
+        }
+      }
+    }
+  },
+  "tags": ["scope:server", "type:sdk", "platform:python", "lang:python"]
+}

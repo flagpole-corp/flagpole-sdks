@@ -7,7 +7,8 @@ together in one Nx-managed monorepo.
 
 | Package | Description |
 | --- | --- |
-| [`@flagpole/node`](packages/server/node) | Server-side SDK — client, in-memory cache, Express middleware, decorators |
+| [`@flagpole/node`](packages/server/node) | Node.js — client, in-memory cache, Express middleware, decorators |
+| [`flagpole-sdk`](packages/server/python) (Python) | Python — sync client, background-thread realtime, Flask / FastAPI / Django helpers |
 | [`@flagpole/react`](packages/client/react) | React — `useFeatureFlag` / `useFeatureFlags` hooks, context, `withFeatureFlag` HOC |
 | [`@flagpole/react-native`](packages/client/react-native) | React Native — the React API plus app-state-aware WebSocket handling |
 | [`@flagpole/vue`](packages/client/vue) | Vue 3 — composables, `v-feature-flag` directive, plugin |
@@ -16,10 +17,10 @@ together in one Nx-managed monorepo.
 
 **Full usage documentation:** <https://docs.useflagpole.dev>
 
-> The Flutter package is Dart, not JavaScript. It lives in this repo for
-> discoverability but has its own toolchain (`flutter` / `dart`) and publishes to
-> pub.dev — Nx, npm, and `nx release` do not manage it. See
-> [`packages/client/flutter`](packages/client/flutter).
+> `packages/client/flutter` (Dart) and `packages/server/python` (Python) are not
+> JavaScript. They live here for discoverability but have their own toolchains
+> and publish to pub.dev / PyPI — Nx, npm, and `nx release` do not manage them.
+> Each has a dedicated CI job.
 
 Each package's own README covers install + a quick start; the docs site has the
 long-form guides.
@@ -44,16 +45,16 @@ npx nx run-many -t build
 
 | Command | What it does |
 | --- | --- |
-| `npx nx run-many -t build lint test --exclude=flutter` | build, lint and test every JS package |
+| `npx nx run-many -t build lint test --exclude=flutter,python` | build, lint and test every JS package |
 | `npx nx run <project>:build` | one package — `node`, `react`, `react-native`, `vue`, `angular` |
 | `npx nx affected -t lint test build` | only the projects touched since `main` |
 | `npx nx graph` | interactive project graph |
 
-The Flutter package (`flutter`) needs the Flutter SDK; run it on its own:
+The `flutter` and `python` packages need their own toolchains:
 
 ```bash
-cd packages/client/flutter
-flutter pub get && flutter analyze && flutter test
+cd packages/client/flutter && flutter pub get && flutter analyze && flutter test
+cd packages/server/python && pip install -e ".[dev]" && ruff check . && mypy && pytest
 ```
 
 There are `npm run` aliases for the common ones (`build`, `test`, `lint`,
@@ -69,7 +70,8 @@ the build that suits its framework:
 | `node`, `react`, `react-native` | `@nx/js:tsc` + `tools/scripts/finalize-package-json.mjs` | `dist/packages/<path>` |
 | `vue` | Vite (library mode) | `packages/client/vue/dist` |
 | `angular` | ng-packagr | `packages/client/angular/dist` |
-| `flutter` | `flutter` / `dart` — a thin `nx:run-commands` wrapper, run in its own CI job | published to pub.dev |
+| `flutter` | `flutter` / `dart` — thin `nx:run-commands` wrapper, own CI job | published to pub.dev |
+| `python` | `hatchling` / `ruff` / `mypy` / `pytest` — thin `nx:run-commands` wrapper, own CI job | published to PyPI as `flagpole-sdk` |
 
 `finalize-package-json.mjs` rewrites `main` / `module` / `types` / `exports` in
 the built `package.json` to match the actual (flattened) output — `@nx/js:tsc`

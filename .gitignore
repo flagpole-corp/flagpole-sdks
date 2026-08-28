@@ -15,6 +15,16 @@ packages/client/flutter/**/build/
 packages/client/flutter/.flutter-plugins
 packages/client/flutter/.flutter-plugins-dependencies
 
+# Python (packages/server/python)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+packages/server/python/dist/
+packages/server/python/*.egg-info/
+packages/server/python/.venv/
+
 # IDEs and editors
 /.idea
 .project

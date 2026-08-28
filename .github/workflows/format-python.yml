@@ -1,0 +1,41 @@
+name: Format Python
+
+# Runs `ruff format` + `ruff check --fix` on packages/server/python and commits
+# the result to the current branch. Trigger from the Actions tab (no local
+# Python toolchain needed).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install ruff
+
+      - name: ruff format + fix
+        working-directory: packages/server/python
+        run: |
+          ruff format .
+          ruff check --fix .
+
+      - name: commit
+        run: |
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "Already clean."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style(python): ruff format"
+          git push
