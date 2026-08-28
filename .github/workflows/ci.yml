@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
 
       - name: lint / build / test all JS packages
-        run: npx nx run-many -t lint build test --exclude=flutter --parallel=3 --verbose
+        run: npx nx run-many -t lint build test --exclude=flutter,python --parallel=3 --verbose
 
       - name: dependency audit (advisory)
         run: npm audit --audit-level=high || true
@@ -68,3 +68,31 @@ jobs:
       - name: check formatting
         continue-on-error: true
         run: dart format --output=none --set-exit-if-changed .
+
+  python:
+    name: ruff · mypy · pytest (python)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.12']
+    defaults:
+      run:
+        working-directory: packages/server/python
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev]"
+
+      - run: ruff check .
+      - run: mypy
+      - run: pytest
+
+      # Advisory until the package is first formatted with `ruff format .`.
+      - name: check formatting
+        continue-on-error: true
+        run: ruff format --check .
