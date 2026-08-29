@@ -18,12 +18,12 @@ public enum FlagpoleError: Error, Sendable, Equatable {
 extension FlagpoleError: LocalizedError {
     public var errorDescription: String? {
         switch self {
-        case let .api(statusCode, body):
+        case .api(let statusCode, let body):
             let suffix = body.isEmpty ? "" : ": \(body)"
             return "Flagpole API returned \(statusCode)\(suffix)"
         case .invalidResponse:
             return "Flagpole returned a response that could not be decoded"
-        case let .transport(message):
+        case .transport(let message):
             return "Could not reach Flagpole: \(message)"
         }
     }

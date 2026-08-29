@@ -19,37 +19,37 @@ public enum JSONValue: Sendable, Equatable {
 
     /// The wrapped `String`, or `nil` if this is not a `.string`.
     public var stringValue: String? {
-        if case let .string(value) = self { return value }
+        if case .string(let value) = self { return value }
         return nil
     }
 
     /// The wrapped number as a `Double`, or `nil`.
     public var doubleValue: Double? {
-        if case let .number(value) = self { return value }
+        if case .number(let value) = self { return value }
         return nil
     }
 
     /// The wrapped number as an `Int`, or `nil`.
     public var intValue: Int? {
-        if case let .number(value) = self { return Int(value) }
+        if case .number(let value) = self { return Int(value) }
         return nil
     }
 
     /// The wrapped `Bool`, or `nil`.
     public var boolValue: Bool? {
-        if case let .bool(value) = self { return value }
+        if case .bool(let value) = self { return value }
         return nil
     }
 
     /// The wrapped object, or `nil`.
     public var objectValue: [String: JSONValue]? {
-        if case let .object(value) = self { return value }
+        if case .object(let value) = self { return value }
         return nil
     }
 
     /// The wrapped array, or `nil`.
     public var arrayValue: [JSONValue]? {
-        if case let .array(value) = self { return value }
+        if case .array(let value) = self { return value }
         return nil
     }
 
@@ -96,11 +96,11 @@ extension JSONValue: Encodable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         switch self {
-        case let .string(value): try container.encode(value)
-        case let .number(value): try container.encode(value)
-        case let .bool(value): try container.encode(value)
-        case let .object(value): try container.encode(value)
-        case let .array(value): try container.encode(value)
+        case .string(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
+        case .bool(let value): try container.encode(value)
+        case .object(let value): try container.encode(value)
+        case .array(let value): try container.encode(value)
         case .null: try container.encodeNil()
         }
     }

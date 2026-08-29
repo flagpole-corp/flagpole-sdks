@@ -9,7 +9,7 @@ protocol FlagTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
 }
 
-struct URLSessionTransport: FlagTransport {
+struct URLSessionTransport: FlagTransport, @unchecked Sendable {
     let session: URLSession
 
     init(timeout: TimeInterval) {
@@ -62,8 +62,8 @@ struct APIClient: Sendable {
         } catch let error as FlagpoleError {
             throw error
         } catch {
-            throw FlagpoleError.transport((error as? URLError)?.localizedDescription
-                ?? error.localizedDescription)
+            let message = (error as? URLError)?.localizedDescription ?? error.localizedDescription
+            throw FlagpoleError.transport(message)
         }
 
         guard (200..<300).contains(response.statusCode) else {
