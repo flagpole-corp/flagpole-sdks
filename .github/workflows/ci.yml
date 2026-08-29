@@ -115,9 +115,7 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
 
-      # Advisory until the package is first formatted with `gofmt -w .`.
       - name: gofmt
-        continue-on-error: true
         run: |
           unformatted=$(gofmt -l .)
           if [ -n "$unformatted" ]; then
