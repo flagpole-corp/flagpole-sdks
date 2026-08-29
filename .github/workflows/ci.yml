@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
 
       - name: lint / build / test all JS packages
-        run: npx nx run-many -t lint build test --exclude=flutter,python --parallel=3 --verbose
+        run: npx nx run-many -t lint build test --exclude=flutter,python,go --parallel=3 --verbose
 
       - name: dependency audit (advisory)
         run: npm audit --audit-level=high || true
@@ -96,3 +96,30 @@ jobs:
       - name: check formatting
         continue-on-error: true
         run: ruff format --check .
+
+  go:
+    name: gofmt · vet · test (go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/server/go
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+          cache: false
+
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test -race ./...
+
+      # Advisory until the package is first formatted with `gofmt -w .`.
+      - name: gofmt
+        continue-on-error: true
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "gofmt needed on:"; echo "$unformatted"; exit 1
+          fi
