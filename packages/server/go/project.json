@@ -1,0 +1,34 @@
+{
+  "name": "go",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/server/go",
+  "projectType": "library",
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/go",
+        "commands": [
+          "test -z \"$(gofmt -l .)\" || (gofmt -l . && exit 1)",
+          "go vet ./..."
+        ],
+        "parallel": false
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/go",
+        "command": "go test ./..."
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/go",
+        "command": "go build ./..."
+      }
+    }
+  },
+  "tags": ["scope:server", "type:sdk", "platform:go", "lang:go"]
+}
