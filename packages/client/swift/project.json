@@ -1,0 +1,30 @@
+{
+  "name": "swift",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/client/swift/Sources",
+  "projectType": "library",
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/swift",
+        "command": "swift format lint --strict --recursive Sources Tests Package.swift"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/swift",
+        "command": "swift test"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/swift",
+        "command": "swift build"
+      }
+    }
+  },
+  "tags": ["scope:client", "type:sdk", "platform:swift", "lang:swift"]
+}
