@@ -148,7 +148,5 @@ jobs:
               -destination "generic/platform=$platform" -quiet
           done
 
-      # Advisory until the package is first formatted with `swift format`.
       - name: check formatting
-        continue-on-error: true
         run: swift format lint --strict --recursive Sources Tests Package.swift
