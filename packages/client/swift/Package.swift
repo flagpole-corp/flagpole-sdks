@@ -11,7 +11,7 @@ let package = Package(
         .visionOS(.v1),
     ],
     products: [
-        .library(name: "Flagpole", targets: ["Flagpole"]),
+        .library(name: "Flagpole", targets: ["Flagpole"])
     ],
     targets: [
         .target(name: "Flagpole"),

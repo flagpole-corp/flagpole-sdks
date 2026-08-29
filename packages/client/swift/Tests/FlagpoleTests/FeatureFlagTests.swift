@@ -49,7 +49,12 @@ final class FeatureFlagTests: XCTestCase {
     }
 
     func testDecodesArray() throws {
-        let json = #"[{ "_id": "1", "name": "a", "isEnabled": true }, { "_id": "2", "name": "b", "isEnabled": false }]"#
+        let json = """
+            [
+              { "_id": "1", "name": "a", "isEnabled": true },
+              { "_id": "2", "name": "b", "isEnabled": false }
+            ]
+            """
         let flags = try JSONDecoder().decode([FeatureFlag].self, from: Data(json.utf8))
         XCTAssertEqual(flags.map(\.name), ["a", "b"])
     }

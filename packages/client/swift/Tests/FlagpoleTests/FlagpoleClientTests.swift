@@ -108,9 +108,8 @@ final class FlagpoleClientTests: XCTestCase {
         try await client.start()
         XCTAssertTrue(client.isEnabled("new-checkout"))
 
-        transport.handler = { _ in
-            (200, Data(#"[{"_id":"1","name":"new-checkout","isEnabled":false,"environments":[]}]"#.utf8))
-        }
+        let flipped = #"[{ "_id": "1", "name": "new-checkout", "isEnabled": false, "environments": [] }]"#
+        transport.handler = { _ in (200, Data(flipped.utf8)) }
         try await client.refresh()
         XCTAssertFalse(client.isEnabled("new-checkout"))
     }
