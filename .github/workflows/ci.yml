@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
 
       - name: lint / build / test all JS packages
-        run: npx nx run-many -t lint build test --exclude=flutter,python,go,swift --parallel=3 --verbose
+        run: npx nx run-many -t lint build test --exclude=flutter,python,go,swift,kotlin --parallel=3 --verbose
 
       - name: dependency audit (advisory)
         run: npm audit --audit-level=high || true
@@ -150,3 +150,32 @@ jobs:
 
       - name: check formatting
         run: swift format lint --strict --recursive Sources Tests Package.swift
+
+  kotlin:
+    name: ktlint · build · test (kotlin)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/client/kotlin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+
+      - run: gradle assemble --no-daemon
+
+      - run: gradle test --no-daemon
+
+      - name: ktlint
+        run: |
+          gradle ktlintCheck --no-daemon || {
+            find build/reports/ktlint -name '*.txt' -exec cat {} +
+            exit 1
+          }

@@ -16,14 +16,15 @@ together in one Nx-managed monorepo.
 | [`@flagpole/angular`](packages/client/angular) | Angular — service, structural directive, pipe, route guard |
 | [`flagpole`](packages/client/flutter) (Dart) | Flutter — `FlagpoleScope`, `FeatureFlagBuilder` / `FeatureGate` widgets, `context.isFeatureEnabled` |
 | [`Flagpole`](packages/client/swift) (Swift) | Swift — polling client (no WebSocket), `ObservableObject` for SwiftUI, `FeatureGate` view; iOS / macOS / tvOS / watchOS / visionOS |
+| [`dev.useflagpole:flagpole`](packages/client/kotlin) (Kotlin) | Kotlin — polling client (no WebSocket), coroutines + `StateFlow`, `featureFlagFlow` for Compose; JVM & Android |
 
 **Full usage documentation:** <https://docs.useflagpole.dev>
 
-> `packages/client/flutter` (Dart), `packages/client/swift` (Swift) and
-> `packages/server/{python,go}` are not JavaScript. They live here for
-> discoverability but have their own toolchains and publish to
-> pub.dev / SwiftPM / PyPI / a Go module path — Nx, npm, and `nx release` do not
-> manage them. Each has a dedicated CI job.
+> `packages/client/{flutter,swift,kotlin}` and `packages/server/{python,go}` are
+> not JavaScript. They live here for discoverability but have their own
+> toolchains and publish to pub.dev / SwiftPM / Maven Central / PyPI / a Go
+> module path — Nx, npm, and `nx release` do not manage them. Each has a
+> dedicated CI job.
 
 Each package's own README covers install + a quick start; the docs site has the
 long-form guides.
@@ -48,16 +49,18 @@ npx nx run-many -t build
 
 | Command | What it does |
 | --- | --- |
-| `npx nx run-many -t build lint test --exclude=flutter,python,go,swift` | build, lint and test every JS package |
+| `npx nx run-many -t build lint test --exclude=flutter,python,go,swift,kotlin` | build, lint and test every JS package |
 | `npx nx run <project>:build` | one package — `node`, `react`, `react-native`, `vue`, `angular` |
 | `npx nx affected -t lint test build` | only the projects touched since `main` |
 | `npx nx graph` | interactive project graph |
 
-The `flutter`, `swift`, `python` and `go` packages need their own toolchains:
+The `flutter`, `swift`, `kotlin`, `python` and `go` packages need their own
+toolchains:
 
 ```bash
 cd packages/client/flutter && flutter pub get && flutter analyze && flutter test
 cd packages/client/swift   && swift build && swift test
+cd packages/client/kotlin  && gradle assemble && gradle test && gradle ktlintCheck
 cd packages/server/python  && pip install -e ".[dev]" && ruff check . && mypy && pytest
 cd packages/server/go      && gofmt -l . && go vet ./... && go test ./...
 ```
@@ -77,6 +80,7 @@ the build that suits its framework:
 | `angular` | ng-packagr | `packages/client/angular/dist` |
 | `flutter` | `flutter` / `dart` — thin `nx:run-commands` wrapper, own CI job | published to pub.dev |
 | `swift` | `swift build` / `swift test` — thin `nx:run-commands` wrapper, own CI job (macOS) | consumed by SwiftPM (git tag) |
+| `kotlin` | Gradle (`kotlin("jvm")`) / `ktlint` — thin `nx:run-commands` wrapper, own CI job | published to Maven Central as `dev.useflagpole:flagpole` |
 | `python` | `hatchling` / `ruff` / `mypy` / `pytest` — thin `nx:run-commands` wrapper, own CI job | published to PyPI as `flagpole-sdk` |
 | `go` | `go` / `gofmt` / `go vet` — thin `nx:run-commands` wrapper, own CI job | consumed by `go get` (git tag) |
 

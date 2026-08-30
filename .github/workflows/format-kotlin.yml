@@ -1,0 +1,41 @@
+name: Format Kotlin
+
+# Runs `gradle ktlintFormat` on packages/client/kotlin and commits the result to
+# the current branch. Trigger from the Actions tab (no local JDK/Gradle needed).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+
+      - name: ktlintFormat
+        working-directory: packages/client/kotlin
+        run: gradle ktlintFormat --no-daemon
+
+      - name: commit
+        run: |
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "Already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style(kotlin): ktlintFormat"
+          git push

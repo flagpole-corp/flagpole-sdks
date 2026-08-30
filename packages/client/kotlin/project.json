@@ -1,0 +1,30 @@
+{
+  "name": "kotlin",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/client/kotlin/src/main/kotlin",
+  "projectType": "library",
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/kotlin",
+        "command": "gradle ktlintCheck"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/kotlin",
+        "command": "gradle test"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/client/kotlin",
+        "command": "gradle assemble"
+      }
+    }
+  },
+  "tags": ["scope:client", "type:sdk", "platform:kotlin", "lang:kotlin"]
+}
