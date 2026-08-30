@@ -1,7 +1,6 @@
 package dev.useflagpole;
 
 import dev.useflagpole.internal.ApiClient;
-import dev.useflagpole.internal.FlagTransport;
 import dev.useflagpole.internal.HttpClientTransport;
 import java.util.List;
 import java.util.Map;
@@ -48,13 +47,11 @@ public final class FlagpoleClient implements AutoCloseable {
   }
 
   public FlagpoleClient(String apiKey, FlagpoleConfig config) {
-    this(apiKey, config, new HttpClientTransport(config.requestTimeout()));
-  }
-
-  FlagpoleClient(String apiKey, FlagpoleConfig config, FlagTransport transport) {
     this.config = config;
     this.environmentFilter = config.environments();
-    this.api = new ApiClient(apiKey, config.resolvedBaseUrl(), transport);
+    this.api =
+        new ApiClient(
+            apiKey, config.resolvedBaseUrl(), new HttpClientTransport(config.requestTimeout()));
   }
 
   /**

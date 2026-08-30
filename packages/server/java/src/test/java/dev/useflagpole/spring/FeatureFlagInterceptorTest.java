@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.useflagpole.FlagpoleClient;
 import dev.useflagpole.FlagpoleConfig;
-import dev.useflagpole.internal.FlagTransport;
+import dev.useflagpole.support.FlagServer;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -26,18 +26,16 @@ class FeatureFlagInterceptorTest {
     }
   }
 
-  private FlagpoleClient client(String json) {
-    FlagTransport transport = (url, headers) -> new FlagTransport.Response(200, json);
-    FlagpoleClient c =
+  private FlagpoleClient started(FlagServer server) {
+    FlagpoleClient client =
         new FlagpoleClient(
             "k",
             FlagpoleConfig.builder()
-                .baseUrlOverride("https://example.test")
+                .baseUrlOverride(server.url())
                 .pollInterval(Duration.ZERO)
-                .build(),
-            transport);
-    c.start();
-    return c;
+                .build());
+    client.start();
+    return client;
   }
 
   private HandlerMethod handler(String method) throws NoSuchMethodException {
@@ -46,11 +44,13 @@ class FeatureFlagInterceptorTest {
 
   @Test
   void blocksWhenFlagOff() throws Exception {
-    try (FlagpoleClient c =
-        client("[{\"_id\":\"1\",\"name\":\"beta\",\"isEnabled\":false,\"environments\":[]}]")) {
+    try (FlagServer server =
+            FlagServer.serving("[{\"_id\":\"1\",\"name\":\"beta\",\"isEnabled\":false,\"environments\":[]}]");
+        FlagpoleClient client = started(server)) {
       MockHttpServletResponse response = new MockHttpServletResponse();
+
       boolean proceed =
-          new FeatureFlagInterceptor(c)
+          new FeatureFlagInterceptor(client)
               .preHandle(new MockHttpServletRequest(), response, handler("beta"));
 
       assertFalse(proceed);
@@ -60,11 +60,13 @@ class FeatureFlagInterceptorTest {
 
   @Test
   void allowsWhenFlagOn() throws Exception {
-    try (FlagpoleClient c =
-        client("[{\"_id\":\"1\",\"name\":\"beta\",\"isEnabled\":true,\"environments\":[]}]")) {
+    try (FlagServer server =
+            FlagServer.serving("[{\"_id\":\"1\",\"name\":\"beta\",\"isEnabled\":true,\"environments\":[]}]");
+        FlagpoleClient client = started(server)) {
       boolean proceed =
-          new FeatureFlagInterceptor(c)
-              .preHandle(new MockHttpServletRequest(), new MockHttpServletResponse(), handler("beta"));
+          new FeatureFlagInterceptor(client)
+              .preHandle(
+                  new MockHttpServletRequest(), new MockHttpServletResponse(), handler("beta"));
 
       assertTrue(proceed);
     }
@@ -72,10 +74,12 @@ class FeatureFlagInterceptorTest {
 
   @Test
   void ignoresUnannotatedHandlers() throws Exception {
-    try (FlagpoleClient c = client("[]")) {
+    try (FlagServer server = FlagServer.serving("[]");
+        FlagpoleClient client = started(server)) {
       boolean proceed =
-          new FeatureFlagInterceptor(c)
-              .preHandle(new MockHttpServletRequest(), new MockHttpServletResponse(), handler("open"));
+          new FeatureFlagInterceptor(client)
+              .preHandle(
+                  new MockHttpServletRequest(), new MockHttpServletResponse(), handler("open"));
 
       assertTrue(proceed);
     }

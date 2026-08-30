@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.useflagpole.internal.FlagTransport;
+import dev.useflagpole.support.FlagServer;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -21,9 +21,9 @@ class FlagpoleClientTest {
       ]
       """;
 
-  private FlagpoleClient client(FakeTransport transport, FlagpoleConfig.Builder config) {
+  private FlagpoleClient client(FlagServer server, FlagpoleConfig.Builder config) {
     return new FlagpoleClient(
-        "test-key", config.baseUrlOverride("https://example.test").pollInterval(Duration.ZERO).build(), transport);
+        "test-key", config.baseUrlOverride(server.url()).pollInterval(Duration.ZERO).build());
   }
 
   private FlagpoleConfig.Builder config() {
@@ -31,8 +31,9 @@ class FlagpoleClientTest {
   }
 
   @Test
-  void startLoadsEnabledFlags() {
-    try (FlagpoleClient c = client(FakeTransport.json(SAMPLE), config())) {
+  void startLoadsEnabledFlags() throws Exception {
+    try (FlagServer server = FlagServer.serving(SAMPLE);
+        FlagpoleClient c = client(server, config())) {
       c.start();
       assertTrue(c.isStarted());
       assertTrue(c.isEnabled("new-checkout"));
@@ -41,16 +42,18 @@ class FlagpoleClientTest {
   }
 
   @Test
-  void disabledFlagIsFalse() {
-    try (FlagpoleClient c = client(FakeTransport.json(SAMPLE), config())) {
+  void disabledFlagIsFalse() throws Exception {
+    try (FlagServer server = FlagServer.serving(SAMPLE);
+        FlagpoleClient c = client(server, config())) {
       c.start();
       assertFalse(c.isEnabled("legacy-banner"));
     }
   }
 
   @Test
-  void unknownFlagUsesFallback() {
-    try (FlagpoleClient c = client(FakeTransport.json(SAMPLE), config().fallback("missing", true))) {
+  void unknownFlagUsesFallback() throws Exception {
+    try (FlagServer server = FlagServer.serving(SAMPLE);
+        FlagpoleClient c = client(server, config().fallback("missing", true))) {
       c.start();
       assertTrue(c.isEnabled("missing"));
       assertFalse(c.isEnabled("also-missing"));
@@ -58,16 +61,16 @@ class FlagpoleClientTest {
   }
 
   @Test
-  void environmentTargeting() {
-    try (FlagpoleClient prod =
-        client(FakeTransport.json(SAMPLE), config().environments(List.of("production")))) {
+  void environmentTargeting() throws Exception {
+    try (FlagServer server = FlagServer.serving(SAMPLE);
+        FlagpoleClient prod = client(server, config().environments(List.of("production")))) {
       prod.start();
       assertFalse(prod.isEnabled("staging-only"));
       assertTrue(prod.flag("staging-only").isEmpty());
     }
 
-    try (FlagpoleClient staging =
-        client(FakeTransport.json(SAMPLE), config().environments(List.of("staging")))) {
+    try (FlagServer server = FlagServer.serving(SAMPLE);
+        FlagpoleClient staging = client(server, config().environments(List.of("staging")))) {
       staging.start();
       assertTrue(staging.isEnabled("staging-only"));
       assertTrue(staging.isEnabled("new-checkout"));
@@ -75,43 +78,40 @@ class FlagpoleClientTest {
   }
 
   @Test
-  void startThrowsOnApiErrorButClientStaysUsable() {
-    try (FlagpoleClient c = client(FakeTransport.json(401, "nope"), config())) {
-      FlagpoleException.Api error =
-          assertThrows(FlagpoleException.Api.class, c::start);
+  void startThrowsOnApiErrorButClientStaysUsable() throws Exception {
+    try (FlagServer server = FlagServer.serving(401, "nope");
+        FlagpoleClient c = client(server, config())) {
+      FlagpoleException.Api error = assertThrows(FlagpoleException.Api.class, c::start);
       assertEquals(401, error.statusCode());
       assertFalse(c.isEnabled("new-checkout"));
     }
   }
 
   @Test
-  void refreshPicksUpChanges() {
-    FakeTransport transport = FakeTransport.json(SAMPLE);
-    try (FlagpoleClient c = client(transport, config())) {
+  void refreshPicksUpChanges() throws Exception {
+    try (FlagServer server = FlagServer.serving(SAMPLE);
+        FlagpoleClient c = client(server, config())) {
       c.start();
       assertTrue(c.isEnabled("new-checkout"));
 
-      transport.respondWith(
-          url ->
-              new FlagTransport.Response(
-                  200,
-                  "[{ \"_id\": \"1\", \"name\": \"new-checkout\", \"isEnabled\": false, \"environments\": [] }]"));
+      server.setResponse(
+          200, "[{ \"_id\": \"1\", \"name\": \"new-checkout\", \"isEnabled\": false, \"environments\": [] }]");
       c.refresh();
       assertFalse(c.isEnabled("new-checkout"));
     }
   }
 
   @Test
-  void sendsApiKeyHeaderAndEnvironmentsQuery() {
-    FakeTransport transport = FakeTransport.json("[]");
-    try (FlagpoleClient c =
-        client(transport, config().environments(List.of("production", "staging")))) {
+  void sendsApiKeyHeaderAndEnvironmentsQuery() throws Exception {
+    try (FlagServer server = FlagServer.serving("[]");
+        FlagpoleClient c =
+            client(server, config().environments(List.of("production", "staging")))) {
       c.start();
 
-      assertEquals("test-key", transport.sentHeaders.get(0).get("x-api-key"));
-      String url = transport.requestedUrls.get(0);
-      assertTrue(url.startsWith("https://example.test/api/feature-flags/sdk"));
-      assertTrue(url.contains("environments=production%2Cstaging"));
+      assertEquals("test-key", server.apiKeys.get(0));
+      String uri = server.requestUris.get(0);
+      assertTrue(uri.startsWith("/api/feature-flags/sdk"));
+      assertTrue(uri.contains("environments=production%2Cstaging"));
     }
   }
 }
