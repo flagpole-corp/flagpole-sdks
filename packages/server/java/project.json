@@ -1,0 +1,30 @@
+{
+  "name": "java",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/server/java/src/main/java",
+  "projectType": "library",
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/java",
+        "command": "gradle spotlessCheck"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/java",
+        "command": "gradle test"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/java",
+        "command": "gradle assemble"
+      }
+    }
+  },
+  "tags": ["scope:server", "type:sdk", "platform:java", "lang:java"]
+}

@@ -1,0 +1,79 @@
+plugins {
+    `java-library`
+    `maven-publish`
+    id("com.diffplug.spotless") version "6.25.0"
+}
+
+group = "dev.useflagpole"
+version = "0.0.1"
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    withSourcesJar()
+}
+
+val jacksonVersion = "2.17.2"
+val servletVersion = "6.0.0"
+val springVersion = "6.1.13"
+val springBootVersion = "3.3.4"
+
+dependencies {
+    api("com.fasterxml.jackson.core:jackson-databind:$jacksonVersion")
+
+    // Framework glue is optional — only on the classpath if the consumer already has it.
+    compileOnly("jakarta.servlet:jakarta.servlet-api:$servletVersion")
+    compileOnly("org.springframework:spring-webmvc:$springVersion")
+    compileOnly("org.springframework.boot:spring-boot:$springBootVersion")
+    compileOnly("org.springframework.boot:spring-boot-autoconfigure:$springBootVersion")
+    annotationProcessor("org.springframework.boot:spring-boot-configuration-processor:$springBootVersion")
+
+    testImplementation(platform("org.junit:junit-bom:5.11.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("jakarta.servlet:jakarta.servlet-api:$servletVersion")
+    testImplementation("org.springframework:spring-webmvc:$springVersion")
+    testImplementation("org.springframework:spring-test:$springVersion")
+    testImplementation("org.springframework.boot:spring-boot:$springBootVersion")
+    testImplementation("org.springframework.boot:spring-boot-autoconfigure:$springBootVersion")
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-parameters")
+}
+
+spotless {
+    java {
+        googleJavaFormat("1.22.0")
+        target("src/**/*.java")
+    }
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            artifactId = "flagpole-java"
+            from(components["java"])
+            pom {
+                name.set("Flagpole Java SDK")
+                description.set("Feature-flag client for Java servers, with Servlet and Spring Boot glue")
+                url.set("https://github.com/flagpole-corp/flagpole-sdks")
+                licenses {
+                    license {
+                        name.set("MIT")
+                        url.set("https://github.com/flagpole-corp/flagpole-sdks/blob/main/LICENSE")
+                    }
+                }
+            }
+        }
+    }
+}
