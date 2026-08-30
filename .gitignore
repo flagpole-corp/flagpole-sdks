@@ -63,3 +63,11 @@ Thumbs.db
 # Go (packages/server/go)
 packages/server/go/*.test
 packages/server/go/vendor/
+
+# Swift / SwiftPM (packages/client/swift)
+.build/
+.swiftpm/
+packages/client/swift/.build/
+packages/client/swift/Package.resolved
+*.xcodeproj
+*.xcworkspace
