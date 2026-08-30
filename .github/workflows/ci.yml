@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
 
       - name: lint / build / test all JS packages
-        run: npx nx run-many -t lint build test --exclude=flutter,python,go,swift,kotlin --parallel=3 --verbose
+        run: npx nx run-many -t lint build test --exclude=flutter,python,go,swift,kotlin,java --parallel=3 --verbose
 
       - name: dependency audit (advisory)
         run: npm audit --audit-level=high || true
@@ -179,3 +179,30 @@ jobs:
             find build/reports/ktlint -name '*.txt' -exec cat {} +
             exit 1
           }
+
+  java:
+    name: spotless · build · test (java)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/server/java
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+
+      - run: gradle assemble --no-daemon
+
+      - run: gradle test --no-daemon
+
+      # Advisory until the package is first run through `gradle spotlessApply`.
+      - name: spotless
+        continue-on-error: true
+        run: gradle spotlessCheck --no-daemon

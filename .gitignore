@@ -77,3 +77,7 @@ packages/client/swift/Package.resolved
 packages/client/kotlin/.gradle/
 packages/client/kotlin/.kotlin/
 packages/client/kotlin/build/
+
+# Java / Gradle (packages/server/java)
+packages/server/java/.gradle/
+packages/server/java/build/
