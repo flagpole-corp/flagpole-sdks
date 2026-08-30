@@ -1,11 +1,11 @@
 package dev.useflagpole.internal
 
 import dev.useflagpole.FlagpoleException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.time.Duration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The HTTP seam [ApiClient] uses. Swapped for a fake in tests. */
 internal interface FlagTransport {
