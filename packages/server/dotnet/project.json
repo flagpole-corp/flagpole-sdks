@@ -1,0 +1,30 @@
+{
+  "name": "dotnet",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/server/dotnet/src",
+  "projectType": "library",
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/dotnet",
+        "command": "dotnet format --verify-no-changes"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/dotnet",
+        "command": "dotnet test"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/dotnet",
+        "command": "dotnet build --configuration Release"
+      }
+    }
+  },
+  "tags": ["scope:server", "type:sdk", "platform:dotnet", "lang:csharp"]
+}

@@ -1,0 +1,38 @@
+name: Format Dotnet
+
+# Runs `dotnet format` on packages/server/dotnet and commits the result to the
+# current branch. Trigger from the Actions tab (no local .NET SDK needed).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: dotnet format
+        working-directory: packages/server/dotnet
+        run: |
+          dotnet restore
+          dotnet format --no-restore
+
+      - name: commit
+        run: |
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "Already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style(dotnet): dotnet format"
+          git push

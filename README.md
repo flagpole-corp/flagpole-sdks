@@ -11,6 +11,7 @@ together in one Nx-managed monorepo.
 | [`flagpole-sdk`](packages/server/python) (Python) | Python — sync client, background-thread realtime, Flask / FastAPI / Django helpers |
 | [`flagpole`](packages/server/go) (Go) | Go — polling client (no WebSocket), `net/http` middleware, zero-dependency core |
 | [`dev.useflagpole:flagpole-java`](packages/server/java) (Java) | Java — polling client (no WebSocket), Servlet filter + Spring Boot `@RequireFeatureFlag`; JDK `HttpClient` core |
+| [`Flagpole` / `Flagpole.AspNetCore`](packages/server/dotnet) (.NET) | .NET — polling client (no WebSocket), zero-dependency core + ASP.NET Core DI / `[RequireFeatureFlag]` |
 | [`@flagpole/react`](packages/client/react) | React — `useFeatureFlag` / `useFeatureFlags` hooks, context, `withFeatureFlag` HOC |
 | [`@flagpole/react-native`](packages/client/react-native) | React Native — the React API plus app-state-aware WebSocket handling |
 | [`@flagpole/vue`](packages/client/vue) | Vue 3 — composables, `v-feature-flag` directive, plugin |
@@ -21,11 +22,11 @@ together in one Nx-managed monorepo.
 
 **Full usage documentation:** <https://docs.useflagpole.dev>
 
-> `packages/client/{flutter,swift,kotlin}` and `packages/server/{python,go,java}`
-> are not JavaScript. They live here for discoverability but have their own
-> toolchains and publish to pub.dev / SwiftPM / Maven Central / PyPI / a Go
-> module path — Nx, npm, and `nx release` do not manage them. Each has a
-> dedicated CI job.
+> `packages/client/{flutter,swift,kotlin}` and
+> `packages/server/{python,go,java,dotnet}` are not JavaScript. They live here for
+> discoverability but have their own toolchains and publish to
+> pub.dev / SwiftPM / Maven Central / NuGet / PyPI / a Go module path — Nx, npm,
+> and `nx release` do not manage them. Each has a dedicated CI job.
 
 Each package's own README covers install + a quick start; the docs site has the
 long-form guides.
@@ -50,19 +51,20 @@ npx nx run-many -t build
 
 | Command | What it does |
 | --- | --- |
-| `npx nx run-many -t build lint test --exclude=flutter,python,go,swift,kotlin,java` | build, lint and test every JS package |
+| `npx nx run-many -t build lint test --exclude=flutter,python,go,swift,kotlin,java,dotnet` | build, lint and test every JS package |
 | `npx nx run <project>:build` | one package — `node`, `react`, `react-native`, `vue`, `angular` |
 | `npx nx affected -t lint test build` | only the projects touched since `main` |
 | `npx nx graph` | interactive project graph |
 
-The `flutter`, `swift`, `kotlin`, `java`, `python` and `go` packages need their
-own toolchains:
+The `flutter`, `swift`, `kotlin`, `java`, `dotnet`, `python` and `go` packages
+need their own toolchains:
 
 ```bash
 cd packages/client/flutter && flutter pub get && flutter analyze && flutter test
 cd packages/client/swift   && swift build && swift test
 cd packages/client/kotlin  && gradle assemble && gradle test && gradle ktlintCheck
 cd packages/server/java    && gradle assemble && gradle test && gradle spotlessCheck
+cd packages/server/dotnet  && dotnet build && dotnet test && dotnet format --verify-no-changes
 cd packages/server/python  && pip install -e ".[dev]" && ruff check . && mypy && pytest
 cd packages/server/go      && gofmt -l . && go vet ./... && go test ./...
 ```
@@ -84,6 +86,7 @@ the build that suits its framework:
 | `swift` | `swift build` / `swift test` — thin `nx:run-commands` wrapper, own CI job (macOS) | consumed by SwiftPM (git tag) |
 | `kotlin` | Gradle (`kotlin("jvm")`) / `ktlint` — thin `nx:run-commands` wrapper, own CI job | published to Maven Central as `dev.useflagpole:flagpole` |
 | `java` | Gradle (`java-library`) / `spotless` — thin `nx:run-commands` wrapper, own CI job | published to Maven Central as `dev.useflagpole:flagpole-java` |
+| `dotnet` | `dotnet` CLI / `dotnet format` — thin `nx:run-commands` wrapper, own CI job | published to NuGet as `Flagpole` + `Flagpole.AspNetCore` |
 | `python` | `hatchling` / `ruff` / `mypy` / `pytest` — thin `nx:run-commands` wrapper, own CI job | published to PyPI as `flagpole-sdk` |
 | `go` | `go` / `gofmt` / `go vet` — thin `nx:run-commands` wrapper, own CI job | consumed by `go get` (git tag) |
 

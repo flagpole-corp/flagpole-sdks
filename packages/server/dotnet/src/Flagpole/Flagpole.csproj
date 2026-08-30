@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>Flagpole</PackageId>
+    <Description>Feature-flag client for .NET — polling, environment targeting, zero dependencies.</Description>
+    <PackageTags>feature-flags;feature-toggles;flagpole</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Flagpole.AspNetCore" />
+    <InternalsVisibleTo Include="Flagpole.Tests" />
+  </ItemGroup>
+
+</Project>
