@@ -173,9 +173,7 @@ jobs:
 
       - run: gradle test --no-daemon
 
-      # Advisory until the package is first run through `gradle ktlintFormat`.
       - name: ktlint
-        continue-on-error: true
         run: |
           gradle ktlintCheck --no-daemon || {
             find build/reports/ktlint -name '*.txt' -exec cat {} +

@@ -3,7 +3,6 @@ package dev.useflagpole
 import dev.useflagpole.internal.ApiClient
 import dev.useflagpole.internal.FlagTransport
 import dev.useflagpole.internal.HttpUrlConnectionTransport
-import kotlin.time.Duration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration
 
 /**
  * Loads feature flags from Flagpole, keeps them fresh by polling, and evaluates
@@ -50,17 +50,21 @@ public class FlagpoleClient internal constructor(
     private val config: FlagpoleConfig,
     transport: FlagTransport,
 ) {
-    public constructor(apiKey: String, config: FlagpoleConfig = FlagpoleConfig()) : this(
+    public constructor(
+        apiKey: String,
+        config: FlagpoleConfig = FlagpoleConfig(),
+    ) : this(
         apiKey = apiKey,
         config = config,
         transport = HttpUrlConnectionTransport(config.requestTimeout),
     )
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-        coerceInputValues = true
-    }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+            coerceInputValues = true
+        }
     private val api = ApiClient(apiKey, config.resolvedBaseUrl, transport, json)
     private val environmentFilter = config.environments
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -101,18 +105,19 @@ public class FlagpoleClient internal constructor(
         } finally {
             mutableStarted.value = true
             if (config.pollInterval > Duration.ZERO) {
-                pollJob = scope.launch {
-                    while (isActive) {
-                        delay(config.pollInterval)
-                        try {
-                            refresh()
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (error: Exception) {
-                            // failure is recorded on lastError; keep polling
+                pollJob =
+                    scope.launch {
+                        while (isActive) {
+                            delay(config.pollInterval)
+                            try {
+                                refresh()
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                // failure is recorded on lastError; keep polling
+                            }
                         }
                     }
-                }
             }
         }
     }
@@ -154,8 +159,7 @@ public class FlagpoleClient internal constructor(
      * A [Flow] of whether [name] is enabled, updating as polls change the flag
      * set. Collect it with `collectAsState` in Compose.
      */
-    public fun featureFlagFlow(name: String): Flow<Boolean> =
-        flags.map { isEnabled(name) }.distinctUntilChanged()
+    public fun featureFlagFlow(name: String): Flow<Boolean> = flags.map { isEnabled(name) }.distinctUntilChanged()
 
     /** Stops polling and cancels the internal coroutine scope. Create a new client to restart. */
     public fun close() {

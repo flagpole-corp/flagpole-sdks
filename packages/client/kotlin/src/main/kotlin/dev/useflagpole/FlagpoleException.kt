@@ -6,7 +6,6 @@ package dev.useflagpole
  */
 public sealed class FlagpoleException(message: String, cause: Throwable? = null) :
     Exception(message, cause) {
-
     /** The API responded with a non-2xx status. */
     public class Api(
         public val statusCode: Int,

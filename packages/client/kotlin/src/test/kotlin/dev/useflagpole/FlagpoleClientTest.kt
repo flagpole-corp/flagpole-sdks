@@ -1,6 +1,8 @@
 package dev.useflagpole
 
 import dev.useflagpole.internal.FlagTransport
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -8,8 +10,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 
 class FlagpoleClientTest {
     private val sample =

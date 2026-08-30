@@ -1,22 +1,28 @@
 package dev.useflagpole.internal
 
 import dev.useflagpole.FlagpoleException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.time.Duration
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** The HTTP seam [ApiClient] uses. Swapped for a fake in tests. */
 internal interface FlagTransport {
-    suspend fun get(url: String, headers: Map<String, String>): Response
+    suspend fun get(
+        url: String,
+        headers: Map<String, String>,
+    ): Response
 
     data class Response(val statusCode: Int, val body: String)
 }
 
 /** Zero-dependency transport built on [HttpURLConnection] (works on Android and the JVM). */
 internal class HttpUrlConnectionTransport(private val timeout: Duration) : FlagTransport {
-    override suspend fun get(url: String, headers: Map<String, String>): FlagTransport.Response =
+    override suspend fun get(
+        url: String,
+        headers: Map<String, String>,
+    ): FlagTransport.Response =
         withContext(Dispatchers.IO) {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
