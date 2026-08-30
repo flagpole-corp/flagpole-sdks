@@ -86,3 +86,10 @@ packages/server/java/build/
 packages/server/dotnet/**/bin/
 packages/server/dotnet/**/obj/
 packages/server/dotnet/**/TestResults/
+
+# PHP / Composer (packages/server/php)
+packages/server/php/vendor/
+packages/server/php/composer.lock
+packages/server/php/.php-cs-fixer.cache
+packages/server/php/.phpunit.result.cache
+packages/server/php/.phpunit.cache/
