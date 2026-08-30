@@ -24,12 +24,13 @@ internal class HttpUrlConnectionTransport(private val timeout: Duration) : FlagT
         headers: Map<String, String>,
     ): FlagTransport.Response =
         withContext(Dispatchers.IO) {
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = timeout.inWholeMilliseconds.toInt()
-                readTimeout = timeout.inWholeMilliseconds.toInt()
-                headers.forEach { (key, value) -> setRequestProperty(key, value) }
-            }
+            val connection =
+                (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = timeout.inWholeMilliseconds.toInt()
+                    readTimeout = timeout.inWholeMilliseconds.toInt()
+                    headers.forEach { (key, value) -> setRequestProperty(key, value) }
+                }
             try {
                 val status = connection.responseCode
                 val stream =
