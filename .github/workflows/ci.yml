@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
 
       - name: lint / build / test all JS packages
-        run: npx nx run-many -t lint build test --exclude=flutter,python,go,swift,kotlin,java --parallel=3 --verbose
+        run: npx nx run-many -t lint build test --exclude=flutter,python,go,swift,kotlin,java,dotnet --parallel=3 --verbose
 
       - name: dependency audit (advisory)
         run: npm audit --audit-level=high || true
@@ -206,3 +206,27 @@ jobs:
       - name: spotless
         continue-on-error: true
         run: gradle spotlessCheck --no-daemon
+
+  dotnet:
+    name: format · build · test (dotnet)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/server/dotnet
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - run: dotnet restore
+
+      - run: dotnet build --no-restore --configuration Release
+
+      - run: dotnet test --no-build --configuration Release
+
+      # Advisory until the package is first run through `dotnet format`.
+      - name: format
+        continue-on-error: true
+        run: dotnet format --verify-no-changes --no-restore
