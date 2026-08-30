@@ -1,0 +1,30 @@
+{
+  "name": "php",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/server/php/src",
+  "projectType": "library",
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/php",
+        "command": "vendor/bin/php-cs-fixer fix --dry-run --diff"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/php",
+        "command": "vendor/bin/phpunit"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/server/php",
+        "command": "composer validate --strict"
+      }
+    }
+  },
+  "tags": ["scope:server", "type:sdk", "platform:php", "lang:php"]
+}

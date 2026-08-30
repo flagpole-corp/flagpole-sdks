@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
 
       - name: lint / build / test all JS packages
-        run: npx nx run-many -t lint build test --exclude=flutter,python,go,swift,kotlin,java,dotnet --parallel=3 --verbose
+        run: npx nx run-many -t lint build test --exclude=flutter,python,go,swift,kotlin,java,dotnet,php --parallel=3 --verbose
 
       - name: dependency audit (advisory)
         run: npm audit --audit-level=high || true
@@ -228,3 +228,33 @@ jobs:
 
       - name: format
         run: dotnet format --verify-no-changes --no-restore
+
+  php:
+    name: phpstan · cs-fixer · phpunit (php)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/server/php
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, json, mbstring
+          coverage: none
+
+      - run: composer validate --strict
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+
+      - run: vendor/bin/phpunit
+
+      # Advisory until the package is first run through `php-cs-fixer fix`.
+      - name: phpstan
+        continue-on-error: true
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: php-cs-fixer
+        continue-on-error: true
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff

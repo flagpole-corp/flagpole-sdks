@@ -1,0 +1,40 @@
+name: Format PHP
+
+# Runs `php-cs-fixer fix` on packages/server/php and commits the result to the
+# current branch. Trigger from the Actions tab (no local PHP/Composer needed).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, json, mbstring
+          coverage: none
+
+      - name: php-cs-fixer fix
+        working-directory: packages/server/php
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          vendor/bin/php-cs-fixer fix
+
+      - name: commit
+        run: |
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "Already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style(php): php-cs-fixer"
+          git push
