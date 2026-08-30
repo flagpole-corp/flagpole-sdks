@@ -2,4 +2,8 @@ parameters:
     level: 6
     paths:
         - src
+    excludePaths:
+        # The Laravel glue references Illuminate\* classes that are not installed
+        # here (Laravel isn't a dev dependency). It is exercised by consuming apps.
+        - src/Laravel
     treatPhpDocTypesAsCertain: false
