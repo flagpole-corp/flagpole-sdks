@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Flagpole.AspNetCore" />
     <InternalsVisibleTo Include="Flagpole.Tests" />
   </ItemGroup>
 
