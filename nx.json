@@ -51,7 +51,7 @@
     "projectsRelationship": "independent",
     "releaseTagPattern": "{projectName}@{version}",
     "version": {
-      "preVersionCommand": "npx nx run-many -t build test lint --exclude=flutter,python,go,swift",
+      "preVersionCommand": "npx nx run-many -t build test lint --exclude=flutter,python,go,swift,kotlin",
       "generatorOptions": {
         "currentVersionResolver": "registry",
         "fallbackCurrentVersionResolver": "disk",

@@ -71,3 +71,9 @@ packages/client/swift/.build/
 packages/client/swift/Package.resolved
 *.xcodeproj
 *.xcworkspace
+
+# Kotlin / Gradle (packages/client/kotlin)
+.gradle/
+packages/client/kotlin/.gradle/
+packages/client/kotlin/.kotlin/
+packages/client/kotlin/build/
