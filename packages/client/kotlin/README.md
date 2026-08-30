@@ -24,7 +24,7 @@ dependencies {
 
 ### Requirements
 
-- Kotlin 1.9+, JVM 11+ (or Android with AGP 4.2+ / `java.time` desugaring)
+- Kotlin 1.9+, JVM 17+ (or Android with AGP 8.1+)
 - `org.jetbrains.kotlinx:kotlinx-coroutines-core` (transitive)
 
 ## Quick start

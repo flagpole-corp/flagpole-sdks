@@ -9,4 +9,4 @@
   plus `featureFlagFlow(name)` for Compose `collectAsState`.
 - `FeatureFlag` / `FlagpoleConfig` / `FlagpoleException` types.
 - Zero third-party HTTP dependency (`HttpURLConnection`); kotlinx-coroutines and
-  kotlinx-serialization only. Java 11 bytecode — usable from Android and the JVM.
+  kotlinx-serialization only. JVM 17 target — usable from Android (AGP 8.1+).

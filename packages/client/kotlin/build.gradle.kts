@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     kotlin("jvm") version "2.0.21"
     kotlin("plugin.serialization") version "2.0.21"
@@ -26,10 +24,6 @@ dependencies {
 
 kotlin {
     jvmToolchain(17)
-    compilerOptions {
-        // Java 11 bytecode keeps the SDK usable from Android (AGP 4.2+) and older JVMs.
-        jvmTarget = JvmTarget.JVM_11
-    }
     explicitApi()
 }
 
