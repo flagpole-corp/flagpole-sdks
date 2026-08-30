@@ -250,11 +250,8 @@ jobs:
 
       - run: vendor/bin/phpunit
 
-      # Advisory until the package is first run through `php-cs-fixer fix`.
       - name: phpstan
-        continue-on-error: true
         run: vendor/bin/phpstan analyse --no-progress
 
       - name: php-cs-fixer
-        continue-on-error: true
         run: vendor/bin/php-cs-fixer fix --dry-run --diff
