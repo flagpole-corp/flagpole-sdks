@@ -8,7 +8,9 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(IsPackable)' == 'true'">
+  <!-- Package metadata. Unconditional on purpose: this file is read before each project
+       sets IsPackable, so a condition on it never matches. Test projects set IsPackable=false. -->
+  <PropertyGroup>
     <Version>0.1.0</Version>
     <Authors>Flagpole</Authors>
     <Company>Flagpole</Company>
@@ -20,7 +22,7 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+  <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
