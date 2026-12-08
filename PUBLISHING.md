@@ -27,8 +27,8 @@ Legend: `[x]` done, `[ ]` to do.
 - [x] You: Sonatype Central Portal account
 - [x] You: verify namespace `dev.useflagpole` (DNS TXT record on useflagpole.dev)
 - [x] You: GPG signing key (5F05069F8025B81AAA0BBC3DB44E0DC1B3B4849B, expires 2029-12-07)
-- [ ] You: public key on keyserver.ubuntu.com (not found there yet)
-- [ ] You: Central Portal user token + GPG key as secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD` in a GitHub environment `maven-central`
+- [x] You: public key on keyserver.ubuntu.com
+- [x] You: Central Portal user token + GPG key as secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` (no passphrase, so no `SIGNING_PASSWORD`) in a GitHub environment `maven-central`
 - [x] Claude: Gradle publishing/signing config + `release-java.yml` + version 0.1.0 (PR #23)
 - [ ] Claude: dry run (signs + stages locally), then publish
 - [ ] Verified: artifact on central.sonatype.com at 0.1.0
