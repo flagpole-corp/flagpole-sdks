@@ -27,6 +27,9 @@ from .models import EvaluationContext, FeatureFlag
 if TYPE_CHECKING:
     import socketio
 
+#: Response header naming the API key's environment (spec/evaluation.md).
+_ENVIRONMENT_HEADER = "X-Flagpole-Environment"
+
 
 class FlagpoleClient:
     """Loads feature flags from Flagpole and keeps them current over a WebSocket.
@@ -74,6 +77,9 @@ class FlagpoleClient:
             else FlagpoleEnvironment(environment)
         )
         self._env_filter = list(environments) if environments else list(ENVIRONMENTS)
+        # Set from X-Flagpole-Environment when the API key is scoped to one
+        # environment; it replaces _env_filter (spec/evaluation.md).
+        self._server_environment: str | None = None
         self._fallbacks = dict(fallbacks or {})
         self._timeout = timeout
         self._enable_realtime = enable_realtime
@@ -191,7 +197,19 @@ class FlagpoleClient:
             "cache_size": len(self._cache) if self._cache is not None else 0,
             "connected": self.is_connected,
             "environment": self._environment.value,
+            "environments": self.environments,
         }
+
+    @property
+    def environments(self) -> list[str]:
+        """The environments this client evaluates for.
+
+        The API key's environment when the server reports one, otherwise the
+        configured list.
+        """
+        if self._server_environment:
+            return [self._server_environment]
+        return list(self._env_filter)
 
     # -- internals -----------------------------------------------------
 
@@ -210,6 +228,8 @@ class FlagpoleClient:
 
         if not resp.ok:
             raise FlagpoleAPIError(resp.status_code, resp.text)
+
+        self._apply_server_environment(resp.headers.get(_ENVIRONMENT_HEADER))
 
         payload = resp.json()
         if not isinstance(payload, list):
@@ -322,10 +342,22 @@ class FlagpoleClient:
         if self._cache is not None:
             self._cache.delete(name)
 
+    def _apply_server_environment(self, header: str | None) -> None:
+        value = (header or "").strip()
+        scoped = value if value and value != "*" else None
+        if scoped and scoped != self._server_environment:
+            self._log.debug(
+                "API key is scoped to environment %r; it replaces the configured "
+                "environments",
+                scoped,
+            )
+        self._server_environment = scoped
+
     def _matches_environment(self, flag: FeatureFlag) -> bool:
         if not flag.environments:
             return True
-        return any(env in self._env_filter for env in flag.environments)
+        environments = self.environments
+        return any(env in environments for env in flag.environments)
 
     def _evaluate(
         self, flag: FeatureFlag, context: EvaluationContext | None

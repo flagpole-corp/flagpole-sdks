@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Environment-scoped API keys.** When the API reports the key's environment
+  (`X-Flagpole-Environment`), it replaces `WithEnvironments`. New
+  `Client.Environments()`.
 - **Targeting rules are now evaluated.** New `Client.IsEnabledFor(name, EvalContext)`
   applies percentage, user (including the new `tenantId` list), time, geo and
   device conditions, following `spec/evaluation.md`. `IsEnabled(name)` now means

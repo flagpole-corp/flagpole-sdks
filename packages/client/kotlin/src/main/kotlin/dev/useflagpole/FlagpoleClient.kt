@@ -67,6 +67,10 @@ public class FlagpoleClient internal constructor(
         }
     private val api = ApiClient(apiKey, config.resolvedBaseUrl, transport, json)
     private val environmentFilter = config.environments
+
+    /** From `X-Flagpole-Environment`: replaces the configured environments when set. */
+    @Volatile
+    private var serverEnvironment: String? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val mutableFlags = MutableStateFlow<Map<String, FeatureFlag>>(emptyMap())
@@ -127,7 +131,8 @@ public class FlagpoleClient internal constructor(
         mutableLoading.value = true
         try {
             val loaded = api.fetchFlags(environmentFilter)
-            mutableFlags.value = loaded.filter(::matchesEnvironment).associateBy { it.name }
+            serverEnvironment = loaded.environment
+            mutableFlags.value = loaded.flags.filter(::matchesEnvironment).associateBy { it.name }
             mutableError.value = null
         } catch (error: FlagpoleException) {
             mutableError.value = error
@@ -169,9 +174,17 @@ public class FlagpoleClient internal constructor(
         mutableStarted.value = false
     }
 
+    /**
+     * The environments this client evaluates for: the API key's environment when the
+     * server reports one (`X-Flagpole-Environment`), otherwise [FlagpoleConfig.environments]
+     * (`null` means all).
+     */
+    public val environments: List<String>?
+        get() = serverEnvironment?.let { listOf(it) } ?: environmentFilter
+
     private fun matchesEnvironment(flag: FeatureFlag): Boolean {
         if (flag.environments.isEmpty()) return true
-        val filter = environmentFilter ?: return true
+        val filter = environments ?: return true
         if (filter.isEmpty()) return true
         return flag.environments.any { it in filter }
     }

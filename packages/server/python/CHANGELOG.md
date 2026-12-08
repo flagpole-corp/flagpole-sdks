@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Environment-scoped API keys.** When the API reports the key's environment
+  (`X-Flagpole-Environment`), it replaces the `environments` option. New
+  `client.environments` property.
 - **Targeting rules are now evaluated.** `is_feature_enabled(name, context)` applies
   the flag's percentage, user (including the new `tenantId` list), time, geo and
   device conditions, following `spec/evaluation.md`. Before this, only on/off and

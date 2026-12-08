@@ -26,6 +26,7 @@ internal class FakeTransport(
         fun json(
             body: String,
             status: Int = 200,
-        ): FakeTransport = FakeTransport { FlagTransport.Response(status, body) }
+            headers: Map<String, String> = emptyMap(),
+        ): FakeTransport = FakeTransport { FlagTransport.Response(status, body, headers) }
     }
 }

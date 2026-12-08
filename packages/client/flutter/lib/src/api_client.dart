@@ -15,6 +15,16 @@ class FlagpoleApiException implements Exception {
   String toString() => 'FlagpoleApiException($statusCode): $body';
 }
 
+/// The flags of one fetch, plus the API key's environment when the key is
+/// scoped to one (`null` for a legacy project-wide key or an API without the
+/// header).
+class FlagSet {
+  const FlagSet(this.flags, this.environment);
+
+  final List<FeatureFlag> flags;
+  final String? environment;
+}
+
 /// Minimal REST client for the Flagpole SDK endpoint.
 class FlagpoleApiClient {
   FlagpoleApiClient({
@@ -34,9 +44,17 @@ class FlagpoleApiClient {
         'x-api-key': apiKey,
       };
 
+  /// Response header naming the API key's environment (spec/evaluation.md).
+  static const environmentHeader = 'x-flagpole-environment';
+
   /// `GET /api/feature-flags/sdk` — the full flag set for this API key,
   /// optionally filtered server-side by [environments].
-  Future<List<FeatureFlag>> fetchFlags({List<String>? environments}) async {
+  Future<List<FeatureFlag>> fetchFlags({List<String>? environments}) async =>
+      (await fetchFlagSet(environments: environments)).flags;
+
+  /// Like [fetchFlags], plus the API key's environment from the
+  /// `X-Flagpole-Environment` response header.
+  Future<FlagSet> fetchFlagSet({List<String>? environments}) async {
     final query = <String, String>{};
     if (environments != null && environments.isNotEmpty) {
       query['environments'] = environments.join(',');
@@ -59,10 +77,17 @@ class FlagpoleApiClient {
       );
     }
 
-    return decoded
+    final flags = decoded
         .whereType<Map>()
         .map((e) => FeatureFlag.fromJson(Map<String, dynamic>.from(e)))
         .toList(growable: false);
+    return FlagSet(flags, scopedEnvironment(response.headers[environmentHeader]));
+  }
+
+  /// An environment key, or `null` for `*`, blank or a missing header.
+  static String? scopedEnvironment(String? header) {
+    final value = header?.trim() ?? '';
+    return value.isEmpty || value == '*' ? null : value;
   }
 
   void close() => _http.close();

@@ -114,4 +114,38 @@ class FlagpoleClientTest {
       assertTrue(uri.contains("environments=production%2Cstaging"));
     }
   }
+
+  private static final String SCOPED =
+      """
+      [
+        { "_id": "1", "name": "sit-only", "isEnabled": true, "environments": ["sit1"] },
+        { "_id": "2", "name": "prod-only", "isEnabled": true, "environments": ["production"] }
+      ]
+      """;
+
+  @Test
+  void keyEnvironmentReplacesConfiguredEnvironments() throws Exception {
+    try (FlagServer server = FlagServer.serving(SCOPED);
+        FlagpoleClient c = client(server, config().environments(List.of("production")))) {
+      server.setHeader("X-Flagpole-Environment", "sit1");
+      c.start();
+
+      assertEquals(List.of("sit1"), c.environments());
+      assertTrue(c.isEnabled("sit-only"));
+      assertFalse(c.isEnabled("prod-only"));
+    }
+  }
+
+  @Test
+  void legacyKeyKeepsConfiguredEnvironments() throws Exception {
+    try (FlagServer server = FlagServer.serving(SCOPED);
+        FlagpoleClient c = client(server, config().environments(List.of("production")))) {
+      server.setHeader("X-Flagpole-Environment", "*");
+      c.start();
+
+      assertEquals(List.of("production"), c.environments());
+      assertFalse(c.isEnabled("sit-only"));
+      assertTrue(c.isEnabled("prod-only"));
+    }
+  }
 }

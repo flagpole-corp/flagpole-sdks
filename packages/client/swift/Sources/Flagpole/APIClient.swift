@@ -28,15 +28,25 @@ struct URLSessionTransport: FlagTransport, @unchecked Sendable {
     }
 }
 
+/// The flags of one fetch, plus the API key's environment when the key is scoped to one
+/// (`nil` for a legacy project-wide key or an API without the header).
+struct FlagSet: Sendable {
+    let flags: [FeatureFlag]
+    let environment: String?
+}
+
 /// Minimal REST client for the Flagpole SDK endpoint.
 struct APIClient: Sendable {
+    /// Response header naming the API key's environment (spec/evaluation.md).
+    static let environmentHeader = "X-Flagpole-Environment"
+
     let apiKey: String
     let baseURL: URL
     let transport: any FlagTransport
 
     /// `GET /api/feature-flags/sdk` — the full flag set for this API key,
     /// optionally filtered server-side by `environments`.
-    func fetchFlags(environments: [String]?) async throws -> [FeatureFlag] {
+    func fetchFlags(environments: [String]?) async throws -> FlagSet {
         let endpoint = baseURL.appendingPathComponent("api/feature-flags/sdk")
         guard var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else {
             throw FlagpoleError.invalidResponse
@@ -73,10 +83,21 @@ struct APIClient: Sendable {
             )
         }
 
+        let flags: [FeatureFlag]
         do {
-            return try JSONDecoder().decode([FeatureFlag].self, from: data)
+            flags = try JSONDecoder().decode([FeatureFlag].self, from: data)
         } catch {
             throw FlagpoleError.invalidResponse
         }
+        let header = response.value(forHTTPHeaderField: Self.environmentHeader)
+        return FlagSet(flags: flags, environment: Self.scopedEnvironment(header))
+    }
+
+    /// An environment key, or `nil` for `*`, blank or a missing header.
+    static func scopedEnvironment(_ header: String?) -> String? {
+        guard let value = header?.trimmingCharacters(in: .whitespaces),
+            !value.isEmpty, value != "*"
+        else { return nil }
+        return value
     }
 }

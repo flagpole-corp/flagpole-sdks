@@ -1,7 +1,13 @@
 import { request } from 'https';
 import { request as httpRequest } from 'http';
 import { URL } from 'url';
+import type { IncomingHttpHeaders } from 'http';
 import type { Logger } from '../types';
+
+export interface HttpResponse<T> {
+  data: T;
+  headers: IncomingHttpHeaders;
+}
 
 export interface HttpClientOptions {
   timeout?: number;
@@ -26,6 +32,14 @@ export class HttpClient {
   }
 
   async get<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
+    return (await this.getWithHeaders<T>(url, headers)).data;
+  }
+
+  /** Like get(), but also returns the response headers. */
+  async getWithHeaders<T>(
+    url: string,
+    headers: Record<string, string> = {}
+  ): Promise<HttpResponse<T>> {
     return this.request<T>(url, {
       method: 'GET',
       headers,
@@ -37,7 +51,7 @@ export class HttpClient {
     body: any,
     headers: Record<string, string> = {}
   ): Promise<T> {
-    return this.request<T>(url, {
+    const response = await this.request<T>(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -45,9 +59,10 @@ export class HttpClient {
       },
       body: JSON.stringify(body),
     });
+    return response.data;
   }
 
-  private async request<T>(url: string, options: any): Promise<T> {
+  private async request<T>(url: string, options: any): Promise<HttpResponse<T>> {
     let lastError: Error;
 
     for (let attempt = 1; attempt <= this.retries; attempt++) {
@@ -56,9 +71,9 @@ export class HttpClient {
           `HTTP ${options.method} ${url} (attempt ${attempt}/${this.retries})`
         );
 
-        const data = await this.makeRequest<T>(url, options);
+        const response = await this.makeRequest<T>(url, options);
         this.logger.debug(`HTTP ${options.method} ${url} - Success`);
-        return data;
+        return response;
       } catch (error) {
         lastError = error as Error;
         this.logger.warn(
@@ -79,7 +94,7 @@ export class HttpClient {
     throw lastError!;
   }
 
-  private makeRequest<T>(url: string, options: any): Promise<T> {
+  private makeRequest<T>(url: string, options: any): Promise<HttpResponse<T>> {
     return new Promise((resolve, reject) => {
       const parsedUrl = new URL(url);
       const isHttps = parsedUrl.protocol === 'https:';
@@ -109,7 +124,7 @@ export class HttpClient {
               res.statusCode < 300
             ) {
               const parsed = JSON.parse(data);
-              resolve(parsed);
+              resolve({ data: parsed, headers: res.headers });
             } else {
               reject(new Error(`HTTP ${res.statusCode}: ${res.statusMessage}`));
             }

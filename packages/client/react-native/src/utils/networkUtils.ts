@@ -33,6 +33,13 @@ export class ApiClient {
   }
 
   async get<T>(endpoint: string): Promise<T> {
+    return (await this.getWithHeaders<T>(endpoint)).data;
+  }
+
+  /** Like get(), but also returns the response headers. */
+  async getWithHeaders<T>(
+    endpoint: string
+  ): Promise<{ data: T; headers: Headers }> {
     const response = await fetchWithTimeout(`${this.baseURL}${endpoint}`, {
       method: "GET",
       headers: this.headers,
@@ -42,6 +49,6 @@ export class ApiClient {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    return response.json();
+    return { data: (await response.json()) as T, headers: response.headers };
   }
 }

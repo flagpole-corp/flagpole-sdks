@@ -14,6 +14,8 @@ final class StubTransport: FlagTransport, @unchecked Sendable {
     typealias Handler = (URLRequest) throws -> (Int, Data)
 
     var handler: Handler
+    /// Extra response headers, e.g. `X-Flagpole-Environment`.
+    var responseHeaders: [String: String] = [:]
     private(set) var requests: [URLRequest] = []
 
     init(handler: @escaping Handler) {
@@ -28,11 +30,12 @@ final class StubTransport: FlagTransport, @unchecked Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         requests.append(request)
         let (status, data) = try handler(request)
+        let headers = responseHeaders.merging(["Content-Type": "application/json"]) { a, _ in a }
         let response = HTTPURLResponse(
             url: request.url!,
             statusCode: status,
             httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Type": "application/json"]
+            headerFields: headers
         )!
         return (data, response)
     }

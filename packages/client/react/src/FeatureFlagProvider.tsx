@@ -1,10 +1,23 @@
-import React, { FC, useCallback, useEffect, useMemo, useState } from "react";
+import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import axios from "axios";
 import { FeatureFlagContext } from "./Context";
 import { FeatureFlag, FeatureFlagProviderProps } from "./types";
 import { DEFAULT_CONFIG } from "./config";
 import { ENVIRONMENTS } from "./types/environment.type";
+
+/** Response header naming the API key's environment (flagpole-sdks spec/evaluation.md). */
+const ENVIRONMENT_HEADER = "x-flagpole-environment";
+
+/** An environment key, or null for "*", blank or a missing header. */
+export const scopedEnvironment = (header: unknown): string | null => {
+  const value = typeof header === "string" ? header.trim() : "";
+  return value && value !== "*" ? value : null;
+};
+
+const matches = (flag: FeatureFlag, environments: string[]): boolean =>
+  !flag.environments?.length ||
+  flag.environments.some((env) => environments.includes(env));
 
 export const FeatureFlagProvider: FC<FeatureFlagProviderProps> = ({
   apiKey,
@@ -16,10 +29,21 @@ export const FeatureFlagProvider: FC<FeatureFlagProviderProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const activeEnvironments = useMemo(
+  const configuredEnvironments = useMemo(
     () => environments || [...ENVIRONMENTS],
     [environments]
   );
+  // An environment-scoped API key decides the environment; it replaces the
+  // configured list once the server reports it.
+  const [serverEnvironment, setServerEnvironment] = useState<string | null>(
+    null
+  );
+  const activeEnvironments = useMemo(
+    () => (serverEnvironment ? [serverEnvironment] : configuredEnvironments),
+    [serverEnvironment, configuredEnvironments]
+  );
+  const activeEnvironmentsRef = useRef<string[]>(activeEnvironments);
+  activeEnvironmentsRef.current = activeEnvironments;
 
   const api = axios.create({
     baseURL: `${DEFAULT_CONFIG.API_URL}/api`,
@@ -39,14 +63,16 @@ export const FeatureFlagProvider: FC<FeatureFlagProviderProps> = ({
   useEffect(() => {
     const fetchFlags = async () => {
       try {
-        const { data } = await api.get<FeatureFlag[]>("/feature-flags/sdk");
+        const { data, headers } = await api.get<FeatureFlag[]>(
+          "/feature-flags/sdk"
+        );
+        const scoped = scopedEnvironment(headers?.[ENVIRONMENT_HEADER]);
+        setServerEnvironment(scoped);
+        const filter = scoped ? [scoped] : configuredEnvironments;
 
         setFlags(
           data.reduce((acc, flag) => {
-            if (
-              !flag.environments?.length ||
-              flag.environments.some((env) => activeEnvironments.includes(env))
-            ) {
+            if (matches(flag, filter)) {
               acc[flag.name] = flag;
             }
             return acc;
@@ -64,7 +90,7 @@ export const FeatureFlagProvider: FC<FeatureFlagProviderProps> = ({
     };
 
     fetchFlags();
-  }, [activeEnvironments.join(",")]);
+  }, [configuredEnvironments.join(","), apiKey]);
 
   // WebSocket connection
   useEffect(() => {
@@ -74,7 +100,7 @@ export const FeatureFlagProvider: FC<FeatureFlagProviderProps> = ({
     const socketInstance = io(wsUrl, {
       auth: { apiKey },
       query: {
-        environments: activeEnvironments.join(","),
+        environments: configuredEnvironments.join(","),
       },
       forceNew: true,
       path: "/socket.io",
@@ -97,10 +123,7 @@ export const FeatureFlagProvider: FC<FeatureFlagProviderProps> = ({
     });
 
     socketInstance.on("featureFlagUpdate", (updatedFlag: FeatureFlag) => {
-      if (
-        !updatedFlag.environments?.length ||
-        updatedFlag.environments.some((env) => activeEnvironments.includes(env))
-      ) {
+      if (matches(updatedFlag, activeEnvironmentsRef.current)) {
         setFlags((prevFlags) => ({
           ...prevFlags,
           [updatedFlag.name]: updatedFlag,
@@ -126,7 +149,7 @@ export const FeatureFlagProvider: FC<FeatureFlagProviderProps> = ({
     return () => {
       socketInstance.disconnect();
     };
-  }, [activeEnvironments.join(",")]);
+  }, [configuredEnvironments.join(","), apiKey]);
 
   const isFeatureEnabled = useCallback(
     (flagName: string): boolean => {
@@ -136,11 +159,7 @@ export const FeatureFlagProvider: FC<FeatureFlagProviderProps> = ({
         return false;
       }
 
-      return (
-        flag.isEnabled &&
-        (!flag.environments?.length ||
-          flag.environments.some((env) => activeEnvironments.includes(env)))
-      );
+      return flag.isEnabled && matches(flag, activeEnvironments);
     },
     [flags, activeEnvironments]
   );

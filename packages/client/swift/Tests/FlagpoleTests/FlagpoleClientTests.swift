@@ -140,4 +140,37 @@ final class FlagpoleClientTests: XCTestCase {
         client.stop()
         XCTAssertFalse(client.isStarted)
     }
+
+    private let scopedFlags = """
+        [
+          { "_id": "1", "name": "sit-only", "isEnabled": true, "environments": ["sit1"] },
+          { "_id": "2", "name": "prod-only", "isEnabled": true, "environments": ["production"] }
+        ]
+        """
+
+    func testKeyEnvironmentReplacesConfiguredEnvironments() async throws {
+        let transport = StubTransport(json: scopedFlags)
+        transport.responseHeaders = ["X-Flagpole-Environment": "sit1"]
+        let client = makeClient(transport: transport) { config in
+            config.environments = ["production"]
+        }
+        try await client.start()
+
+        XCTAssertEqual(client.environments, ["sit1"])
+        XCTAssertTrue(client.isEnabled("sit-only"))
+        XCTAssertFalse(client.isEnabled("prod-only"))
+    }
+
+    func testLegacyKeyKeepsConfiguredEnvironments() async throws {
+        let transport = StubTransport(json: scopedFlags)
+        transport.responseHeaders = ["X-Flagpole-Environment": "*"]
+        let client = makeClient(transport: transport) { config in
+            config.environments = ["production"]
+        }
+        try await client.start()
+
+        XCTAssertEqual(client.environments, ["production"])
+        XCTAssertFalse(client.isEnabled("sit-only"))
+        XCTAssertTrue(client.isEnabled("prod-only"))
+    }
 }

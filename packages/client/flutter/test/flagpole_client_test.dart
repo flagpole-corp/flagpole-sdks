@@ -146,4 +146,48 @@ void main() {
     await client.refresh();
     expect(client.isEnabled('a'), isFalse);
   });
+
+  group('X-Flagpole-Environment', () => {
+    final scoped = [
+      {'_id': '1', 'name': 'sit-only', 'isEnabled': true, 'environments': ['sit1']},
+      {'_id': '2', 'name': 'prod-only', 'isEnabled': true, 'environments': ['production']},
+    ];
+
+    FlagpoleClient scopedClient(String header) {
+      final mock = MockClient(
+        (_) async => http.Response(
+          jsonEncode(scoped),
+          200,
+          headers: {'x-flagpole-environment': header},
+        ),
+      );
+      return FlagpoleClient(
+        apiKey: 'fp_test',
+        environment: FlagpoleEnvironment.production,
+        environments: const ['production'],
+        enableRealtime: false,
+        httpClient: mock,
+      );
+    }
+
+    test('a key environment replaces the configured environments', () async {
+      final client = scopedClient('sit1');
+      addTearDown(client.dispose);
+      await client.initialize();
+
+      expect(client.environments, ['sit1']);
+      expect(client.isEnabled('sit-only'), isTrue);
+      expect(client.isEnabled('prod-only'), isFalse);
+    });
+
+    test('a legacy key keeps the configured environments', () async {
+      final client = scopedClient('*');
+      addTearDown(client.dispose);
+      await client.initialize();
+
+      expect(client.environments, ['production']);
+      expect(client.isEnabled('sit-only'), isFalse);
+      expect(client.isEnabled('prod-only'), isTrue);
+    });
+  });
 }

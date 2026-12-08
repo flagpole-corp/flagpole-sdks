@@ -13,6 +13,10 @@ import (
 	"time"
 )
 
+// EnvironmentHeader is the response header naming the API key's environment
+// (spec/evaluation.md, "The client's environment").
+const EnvironmentHeader = "X-Flagpole-Environment"
+
 // Client loads feature flags from Flagpole and keeps them current by polling.
 //
 // The zero value is not usable; create one with [NewClient]. A Client is safe
@@ -21,9 +25,10 @@ type Client struct {
 	apiKey string
 	cfg    config
 
-	mu      sync.RWMutex
-	flags   map[string]FeatureFlag
-	started bool
+	mu        sync.RWMutex
+	flags     map[string]FeatureFlag
+	started   bool
+	serverEnv string // from X-Flagpole-Environment; replaces cfg.envFilter when set
 
 	done      chan struct{}
 	closeOnce sync.Once
@@ -98,10 +103,36 @@ func (c *Client) IsEnabledFor(name string, ctx EvalContext) bool {
 	if !ok {
 		return c.cfg.fallbacks[name]
 	}
-	if !flag.IsEnabled || !flag.matchesEnv(c.cfg.envFilter) {
+	if !flag.IsEnabled || !flag.matchesEnv(c.Environments()) {
 		return false
 	}
 	return EvaluateConditions(flag.Name, flag.Conditions, ctx, time.Now())
+}
+
+// Environments returns the environments this client evaluates for: the API
+// key's environment when the server reports one (X-Flagpole-Environment),
+// otherwise the configured [WithEnvironments] list.
+func (c *Client) Environments() []string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.environmentsLocked()
+}
+
+func (c *Client) environmentsLocked() []string {
+	if c.serverEnv != "" {
+		return []string{c.serverEnv}
+	}
+	return append([]string(nil), c.cfg.envFilter...)
+}
+
+// scopedEnvironment reads X-Flagpole-Environment: an environment key, or ""
+// for "*" (legacy project-wide key) and older APIs without the header.
+func scopedEnvironment(h http.Header) string {
+	v := strings.TrimSpace(h.Get(EnvironmentHeader))
+	if v == "*" {
+		return ""
+	}
+	return v
 }
 
 // Flag returns the full flag and whether it was found.
@@ -180,14 +211,24 @@ func (c *Client) fetch(ctx context.Context) error {
 		return fmt.Errorf("flagpole: decode flags: %w", err)
 	}
 
+	scoped := scopedEnvironment(resp.Header)
+	filter := c.cfg.envFilter
+	if scoped != "" {
+		filter = []string{scoped}
+	}
+
 	next := make(map[string]FeatureFlag, len(list))
 	for _, f := range list {
-		if f.matchesEnv(c.cfg.envFilter) {
+		if f.matchesEnv(filter) {
 			next[f.Name] = f
 		}
 	}
 
 	c.mu.Lock()
+	if scoped != "" && scoped != c.serverEnv {
+		c.cfg.logger.Debug("flagpole: API key is scoped to one environment; it replaces WithEnvironments", "environment", scoped)
+	}
+	c.serverEnv = scoped
 	c.flags = next
 	c.mu.Unlock()
 

@@ -14,7 +14,14 @@ internal interface FlagTransport {
         headers: Map<String, String>,
     ): Response
 
-    data class Response(val statusCode: Int, val body: String)
+    data class Response(
+        val statusCode: Int,
+        val body: String,
+        val headers: Map<String, String> = emptyMap(),
+    ) {
+        /** The value of header [name] (case-insensitive), or `null`. */
+        fun header(name: String): String? = headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
+    }
 }
 
 /** Zero-dependency transport built on [HttpURLConnection] (works on Android and the JVM). */
@@ -40,7 +47,12 @@ internal class HttpUrlConnectionTransport(private val timeout: Duration) : FlagT
                         connection.errorStream ?: connection.inputStream
                     }
                 val body = stream.bufferedReader().use { it.readText() }
-                FlagTransport.Response(status, body)
+                val responseHeaders =
+                    connection.headerFields
+                        .filterKeys { it != null }
+                        .mapKeys { it.key!! }
+                        .mapValues { it.value.firstOrNull().orEmpty() }
+                FlagTransport.Response(status, body, responseHeaders)
             } catch (error: FlagpoleException) {
                 throw error
             } catch (error: Exception) {

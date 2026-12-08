@@ -15,9 +15,13 @@ final class FakeTransport implements Transport
     /** @var list<array<string, string>> */
     public array $sentHeaders = [];
 
+    /**
+     * @param array<string, string> $headers response headers, names lower-cased
+     */
     public function __construct(
         private string $body,
         private int $status = 200,
+        private array $headers = [],
     ) {
     }
 
@@ -32,6 +36,6 @@ final class FakeTransport implements Transport
         $this->requestedUrls[] = $url;
         $this->sentHeaders[] = $headers;
 
-        return new TransportResponse($this->status, $this->body);
+        return new TransportResponse($this->status, $this->body, $this->headers);
     }
 }

@@ -2,9 +2,18 @@ using System.Text.Json;
 
 namespace Flagpole.Internal;
 
+/// <summary>
+/// The flags of one fetch, plus the API key's environment when the key is scoped to one
+/// (<c>null</c> for a legacy project-wide key or an API without the header).
+/// </summary>
+internal sealed record FlagSet(IReadOnlyList<FeatureFlag> Flags, string? Environment);
+
 /// <summary>Minimal REST client for the Flagpole SDK endpoint.</summary>
 internal sealed class ApiClient
 {
+    /// <summary>Response header naming the API key's environment (spec/evaluation.md).</summary>
+    public const string EnvironmentHeader = "X-Flagpole-Environment";
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly HttpClient _httpClient;
@@ -19,7 +28,7 @@ internal sealed class ApiClient
     }
 
     /// <summary><c>GET /api/feature-flags/sdk</c>, optionally filtered server-side by environments.</summary>
-    public async Task<IReadOnlyList<FeatureFlag>> FetchFlagsAsync(
+    public async Task<FlagSet> FetchFlagsAsync(
         string[]? environments,
         CancellationToken cancellationToken)
     {
@@ -59,7 +68,7 @@ internal sealed class ApiClient
             try
             {
                 var flags = JsonSerializer.Deserialize<List<FeatureFlag>>(body, JsonOptions);
-                return flags ?? new List<FeatureFlag>();
+                return new FlagSet(flags ?? new List<FeatureFlag>(), ScopedEnvironment(response));
             }
             catch (JsonException ex)
             {
@@ -67,5 +76,17 @@ internal sealed class ApiClient
                     "could not decode flag list: " + ex.Message, ex);
             }
         }
+    }
+
+    /// <summary>An environment key, or <c>null</c> for <c>*</c>, blank or a missing header.</summary>
+    internal static string? ScopedEnvironment(HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues(EnvironmentHeader, out var values))
+        {
+            return null;
+        }
+
+        var value = values.FirstOrDefault()?.Trim();
+        return string.IsNullOrEmpty(value) || value == "*" ? null : value;
     }
 }

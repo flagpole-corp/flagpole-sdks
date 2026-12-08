@@ -39,6 +39,7 @@ public final class FlagpoleClient implements AutoCloseable {
   private final List<String> environmentFilter;
 
   private volatile Map<String, FeatureFlag> flags = Map.of();
+  private volatile String serverEnvironment;
   private volatile boolean started = false;
   private ScheduledExecutorService scheduler;
 
@@ -80,9 +81,10 @@ public final class FlagpoleClient implements AutoCloseable {
 
   /** Re-fetches every flag now. Throws {@link FlagpoleException} on failure. */
   public void refresh() {
-    List<FeatureFlag> loaded = api.fetchFlags(environmentFilter);
+    ApiClient.FlagSet loaded = api.fetchFlags(environmentFilter);
+    this.serverEnvironment = loaded.environment();
     this.flags =
-        loaded.stream()
+        loaded.flags().stream()
             .filter(this::matchesEnvironment)
             .collect(Collectors.toUnmodifiableMap(FeatureFlag::name, f -> f, (a, b) -> b));
   }
@@ -111,6 +113,15 @@ public final class FlagpoleClient implements AutoCloseable {
     return flags;
   }
 
+  /**
+   * The environments this client evaluates for: the API key's environment when the server reports
+   * one ({@code X-Flagpole-Environment}), otherwise {@link FlagpoleConfig#environments()}.
+   */
+  public List<String> environments() {
+    String scoped = serverEnvironment;
+    return scoped != null ? List.of(scoped) : environmentFilter;
+  }
+
   public boolean isStarted() {
     return started;
   }
@@ -137,10 +148,11 @@ public final class FlagpoleClient implements AutoCloseable {
     if (flag.environments().isEmpty()) {
       return true;
     }
-    if (environmentFilter == null || environmentFilter.isEmpty()) {
+    List<String> filter = environments();
+    if (filter == null || filter.isEmpty()) {
       return true;
     }
-    return flag.environments().stream().anyMatch(environmentFilter::contains);
+    return flag.environments().stream().anyMatch(filter::contains);
   }
 
   private static Thread daemonThread(Runnable r) {

@@ -14,6 +14,8 @@ public final class FlagServer implements AutoCloseable {
   private final HttpServer server;
   private volatile int status;
   private volatile String body;
+  private final java.util.Map<String, String> responseHeaders =
+      new java.util.concurrent.ConcurrentHashMap<>();
 
   public final List<String> requestUris = new CopyOnWriteArrayList<>();
   public final List<String> apiKeys = new CopyOnWriteArrayList<>();
@@ -27,6 +29,7 @@ public final class FlagServer implements AutoCloseable {
         exchange -> {
           requestUris.add(exchange.getRequestURI().toString());
           apiKeys.add(String.valueOf(exchange.getRequestHeaders().getFirst("x-api-key")));
+          responseHeaders.forEach((k, v) -> exchange.getResponseHeaders().add(k, v));
           byte[] bytes = this.body.getBytes(StandardCharsets.UTF_8);
           exchange.sendResponseHeaders(this.status, bytes.length);
           try (OutputStream os = exchange.getResponseBody()) {
@@ -47,6 +50,10 @@ public final class FlagServer implements AutoCloseable {
   public void setResponse(int status, String body) {
     this.status = status;
     this.body = body;
+  }
+
+  public void setHeader(String name, String value) {
+    responseHeaders.put(name, value);
   }
 
   public String url() {
