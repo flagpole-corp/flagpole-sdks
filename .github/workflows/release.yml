@@ -53,5 +53,12 @@ jobs:
             --verbose
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: 'true'
+          # npm only accepts provenance from public repositories.
+          NPM_CONFIG_PROVENANCE: ${{ github.event.repository.private && 'false' || 'true' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # nx commits and tags inside the runner but doesn't push. Push only after
+      # the publish above succeeded, so a failed publish leaves main untouched.
+      - name: Push release commit and tags
+        if: ${{ inputs.dry-run != true }}
+        run: git push --follow-tags origin HEAD:${{ github.ref_name }}
