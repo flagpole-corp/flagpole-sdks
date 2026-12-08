@@ -147,7 +147,7 @@ void main() {
     expect(client.isEnabled('a'), isFalse);
   });
 
-  group('X-Flagpole-Environment', () => {
+  group('X-Flagpole-Environment', () {
     final scoped = [
       {'_id': '1', 'name': 'sit-only', 'isEnabled': true, 'environments': ['sit1']},
       {'_id': '2', 'name': 'prod-only', 'isEnabled': true, 'environments': ['production']},

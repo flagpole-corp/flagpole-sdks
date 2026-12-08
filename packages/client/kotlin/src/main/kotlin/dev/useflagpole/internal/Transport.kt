@@ -20,7 +20,10 @@ internal interface FlagTransport {
         val headers: Map<String, String> = emptyMap(),
     ) {
         /** The value of header [name] (case-insensitive), or `null`. */
-        fun header(name: String): String? = headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
+        fun header(name: String): String? =
+            headers.entries
+                .firstOrNull { it.key.equals(name, ignoreCase = true) }
+                ?.value
     }
 }
 
