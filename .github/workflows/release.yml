@@ -71,22 +71,32 @@ jobs:
           # npm only accepts provenance from public repositories.
           NPM_CONFIG_PROVENANCE: ${{ github.event.repository.private && 'false' || 'true' }}
 
-      # nx reports a skipped package as success, so check npm itself.
+      # nx reports a skipped package as success, so check npm itself. A new
+      # version takes a minute or two to show up, so retry for up to 5 minutes.
       - name: Check every version is on npm
         if: ${{ inputs.dry-run != true }}
         run: |
-          status=0
+          pending=()
           for project in ${JS_SDKS//,/ }; do
             manifest=$(find packages -path "*/$project/package.json" -not -path "*/node_modules/*" | head -1)
-            name=$(node -p "require('./$manifest').name")
-            version=$(node -p "require('./$manifest').version")
-            if npm view "$name@$version" version >/dev/null 2>&1; then
-              echo "ok      $name@$version"
-            else
-              echo "missing $name@$version"; status=1
-            fi
+            pending+=("$(node -p "const p = require('./$manifest'); p.name + '@' + p.version")")
           done
-          exit $status
+          for attempt in $(seq 1 30); do
+            still=()
+            for pkg in "${pending[@]}"; do
+              if npm view "$pkg" version --prefer-online >/dev/null 2>&1; then
+                echo "ok      $pkg"
+              else
+                still+=("$pkg")
+              fi
+            done
+            pending=("${still[@]}")
+            [ ${#pending[@]} -eq 0 ] && exit 0
+            echo "waiting for: ${pending[*]} (attempt $attempt/30)"
+            sleep 10
+          done
+          for pkg in "${pending[@]}"; do echo "missing $pkg"; done
+          exit 1
 
       # Push only after every version is on npm, so a failed publish leaves the
       # branch untouched and can simply be re-run.
