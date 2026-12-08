@@ -1,6 +1,6 @@
 {
   "name": "@flagpole/react-native",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "React Native SDK for the Flagpole feature flag management system",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
