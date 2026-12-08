@@ -138,4 +138,45 @@ final class FlagpoleClientTest extends TestCase
         $flag = FeatureFlag::fromArray(['id' => 'plain', 'name' => 'x', 'isEnabled' => true]);
         self::assertSame('plain', $flag->id);
     }
+
+    private const SCOPED = '[
+        {"_id": "1", "name": "sit-only", "isEnabled": true, "environments": ["sit1"]},
+        {"_id": "2", "name": "prod-only", "isEnabled": true, "environments": ["production"]}
+    ]';
+
+    public function testKeyEnvironmentReplacesConfiguredEnvironments(): void
+    {
+        $transport = new FakeTransport(self::SCOPED, 200, ['x-flagpole-environment' => 'sit1']);
+        $client = $this->client($transport, environments: ['production']);
+        $client->initialize();
+
+        self::assertSame(['sit1'], $client->environments());
+        self::assertTrue($client->isEnabled('sit-only'));
+        self::assertFalse($client->isEnabled('prod-only'));
+    }
+
+    public function testLegacyKeyKeepsConfiguredEnvironments(): void
+    {
+        $transport = new FakeTransport(self::SCOPED, 200, ['x-flagpole-environment' => '*']);
+        $client = $this->client($transport, environments: ['production']);
+        $client->initialize();
+
+        self::assertSame(['production'], $client->environments());
+        self::assertFalse($client->isEnabled('sit-only'));
+        self::assertTrue($client->isEnabled('prod-only'));
+    }
+
+    public function testCachedEnvironmentSurvivesACacheHit(): void
+    {
+        $transport = new FakeTransport(self::SCOPED, 200, ['x-flagpole-environment' => 'sit1']);
+        $cache = new ArrayCache();
+        $config = new FlagpoleConfig(apiKey: 'k', environments: ['production'], baseUrlOverride: 'https://example.test');
+
+        (new FlagpoleClient($config, $cache, $transport))->initialize();
+        $second = new FlagpoleClient($config, $cache, $transport);
+        $second->initialize();
+
+        self::assertCount(1, $transport->requestedUrls);
+        self::assertTrue($second->isEnabled('sit-only'));
+    }
 }

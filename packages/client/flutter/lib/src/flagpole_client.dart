@@ -76,6 +76,9 @@ class FlagpoleClient extends ChangeNotifier {
 
   io.Socket? _socket;
   Map<String, FeatureFlag> _flags = const {};
+
+  /// From `X-Flagpole-Environment`: replaces [environmentFilter] when set.
+  String? _serverEnvironment;
   bool _isLoading = true;
   bool _isConnected = false;
   Object? _error;
@@ -93,8 +96,16 @@ class FlagpoleClient extends ChangeNotifier {
   /// The last error from a fetch or the socket, or `null`.
   Object? get error => _error;
 
-  /// The flag environments this client filters by.
+  /// The configured flag environments.
   List<String> get environmentFilter => _environmentFilter;
+
+  /// The environments this client evaluates for: the API key's environment
+  /// when the server reports one (`X-Flagpole-Environment`), otherwise
+  /// [environmentFilter].
+  List<String> get environments {
+    final scoped = _serverEnvironment;
+    return scoped != null ? [scoped] : _environmentFilter;
+  }
 
   /// Fetch the initial flag set and, if [enableRealtime], open the WebSocket.
   ///
@@ -107,9 +118,10 @@ class FlagpoleClient extends ChangeNotifier {
   /// Re-fetch every flag over REST. Does not touch the WebSocket.
   Future<void> refresh() async {
     try {
-      final list = await _api.fetchFlags(environments: _environmentFilter);
+      final loaded = await _api.fetchFlagSet(environments: _environmentFilter);
+      _serverEnvironment = loaded.environment;
       _flags = {
-        for (final flag in list)
+        for (final flag in loaded.flags)
           if (_matchesEnvironment(flag)) flag.name: flag,
       };
       _error = null;
@@ -239,7 +251,7 @@ class FlagpoleClient extends ChangeNotifier {
 
   bool _matchesEnvironment(FeatureFlag flag) {
     if (flag.environments.isEmpty) return true;
-    return flag.environments.any(_environmentFilter.contains);
+    return flag.environments.any(environments.contains);
   }
 
   void _notify() {

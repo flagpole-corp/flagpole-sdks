@@ -13,6 +13,9 @@ import { HttpClient } from '../utils/httpClient';
 import { createLogger } from '../utils/logger';
 import { evaluateConditions } from './evaluate';
 
+/** Response header naming the API key's environment (spec/evaluation.md). */
+const ENVIRONMENT_HEADER = 'x-flagpole-environment';
+
 export class FlagpoleClient {
   private config: Required<FeatureFlagConfig>;
   private cache?: MemoryCache;
@@ -21,6 +24,8 @@ export class FlagpoleClient {
   private flags: Map<string, FeatureFlag> = new Map();
   private logger: Logger;
   private activeEnvironments: Environment[];
+  /** Set from X-Flagpole-Environment when the API key is scoped to one environment. */
+  private serverEnvironment: string | null = null;
   private isInitialized = false;
   private initializationPromise?: Promise<void>;
 
@@ -99,13 +104,16 @@ export class FlagpoleClient {
       };
 
       this.logger.debug('Fetching flags from API');
-      const flagsArray = await this.httpClient.get<FeatureFlag[]>(url, headers);
+      const response = await this.httpClient.getWithHeaders<FeatureFlag[]>(
+        url,
+        headers
+      );
+      this.applyServerEnvironment(response.headers[ENVIRONMENT_HEADER]);
+      const flagsArray = response.data;
 
       // Filter flags by environment and store in memory
-      const filteredFlags = flagsArray.filter(
-        (flag) =>
-          !flag.environments?.length ||
-          flag.environments.some((env) => this.activeEnvironments.includes(env))
+      const filteredFlags = flagsArray.filter((flag) =>
+        this.matchesEnvironment(flag)
       );
 
       this.flags.clear();
@@ -175,12 +183,7 @@ export class FlagpoleClient {
    * Handle real-time flag updates
    */
   private handleFlagUpdate(updatedFlag: FeatureFlag): void {
-    if (
-      !updatedFlag.environments?.length ||
-      updatedFlag.environments.some((env) =>
-        this.activeEnvironments.includes(env)
-      )
-    ) {
+    if (this.matchesEnvironment(updatedFlag)) {
       this.flags.set(updatedFlag.name, updatedFlag);
 
       if (this.cache) {
@@ -294,18 +297,40 @@ export class FlagpoleClient {
       return false;
     }
 
-    // Environment check
-    if (flag.environments?.length) {
-      const hasValidEnvironment = flag.environments.some((env) =>
-        this.activeEnvironments.includes(env)
-      );
-      if (!hasValidEnvironment) {
-        return false;
-      }
+    if (!this.matchesEnvironment(flag)) {
+      return false;
     }
 
     // Targeting rules (spec/evaluation.md)
     return evaluateConditions(flag, context ?? {});
+  }
+
+  /**
+   * The environments this client evaluates for: the API key's environment
+   * when the server reports one, otherwise the configured list.
+   */
+  get environments(): string[] {
+    return this.serverEnvironment
+      ? [this.serverEnvironment]
+      : [...this.activeEnvironments];
+  }
+
+  private matchesEnvironment(flag: FeatureFlag): boolean {
+    if (!flag.environments?.length) return true;
+    const environments = this.environments;
+    return flag.environments.some((env) => environments.includes(env));
+  }
+
+  /** spec/evaluation.md "The client's environment". */
+  private applyServerEnvironment(header: string | string[] | undefined): void {
+    const value = (Array.isArray(header) ? header[0] : header)?.trim();
+    const next = value && value !== '*' ? value : null;
+    if (next && next !== this.serverEnvironment) {
+      this.logger.debug(
+        `API key is scoped to environment "${next}"; it replaces the configured environments`
+      );
+    }
+    this.serverEnvironment = next;
   }
 
   /**

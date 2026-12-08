@@ -145,3 +145,47 @@ def test_targeting_rules_use_context() -> None:
     assert client.is_feature_enabled("tenant-beta", {"tenantId": "initech"}) is False
     assert client.is_feature_enabled("tenant-beta") is False
     client.close()
+
+
+def _scoped_client(payload: list[dict], header: str | None) -> FlagpoleClient:
+    headers = {"X-Flagpole-Environment": header} if header is not None else {}
+    responses.add(responses.GET, _SDK_URL, body=json.dumps(payload), headers=headers)
+    return FlagpoleClient(
+        "fp_test",
+        environment=FlagpoleEnvironment.PRODUCTION,
+        enable_realtime=False,
+    )
+
+
+@responses.activate
+def test_key_environment_replaces_configured_filter() -> None:
+    client = _scoped_client([_flag("sit-only", envs=["sit1"]), _flag("all")], "sit1")
+    client.initialize()
+
+    assert client.environments == ["sit1"]
+    assert client.is_feature_enabled("sit-only") is True
+    assert client.is_feature_enabled("all") is True
+    client.close()
+
+
+@responses.activate
+def test_legacy_key_keeps_configured_filter() -> None:
+    client = _scoped_client(
+        [_flag("sit-only", envs=["sit1"]), _flag("dev-only", envs=["development"])], "*"
+    )
+    client.initialize()
+
+    assert client.environments == ["development", "staging", "production"]
+    assert client.is_feature_enabled("sit-only") is False
+    assert client.is_feature_enabled("dev-only") is True
+    client.close()
+
+
+@responses.activate
+def test_missing_header_keeps_configured_filter() -> None:
+    client = _scoped_client([_flag("dev-only", envs=["development"])], None)
+    client.initialize()
+
+    assert client.environments == ["development", "staging", "production"]
+    assert client.is_feature_enabled("dev-only") is True
+    client.close()

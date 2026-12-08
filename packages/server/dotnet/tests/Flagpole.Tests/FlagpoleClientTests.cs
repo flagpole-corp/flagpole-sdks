@@ -116,4 +116,40 @@ public class FlagpoleClientTests
         Assert.Equal("test-key", server.LastApiKey);
         Assert.Contains("environments=production%2Cstaging", server.LastQueryString);
     }
+
+    private const string Scoped =
+        """
+        [
+          { "_id": "1", "name": "sit-only", "isEnabled": true, "environments": ["sit1"] },
+          { "_id": "2", "name": "prod-only", "isEnabled": true, "environments": ["production"] }
+        ]
+        """;
+
+    [Fact]
+    public async Task Key_environment_replaces_configured_environments()
+    {
+        using var server = new FlagServer(Scoped);
+        server.SetEnvironmentHeader("sit1");
+        await using var client = Client(server, o => o.Environments = new[] { "production" });
+
+        await client.StartAsync();
+
+        Assert.Equal(new[] { "sit1" }, client.Environments);
+        Assert.True(client.IsEnabled("sit-only"));
+        Assert.False(client.IsEnabled("prod-only"));
+    }
+
+    [Fact]
+    public async Task Legacy_key_keeps_configured_environments()
+    {
+        using var server = new FlagServer(Scoped);
+        server.SetEnvironmentHeader("*");
+        await using var client = Client(server, o => o.Environments = new[] { "production" });
+
+        await client.StartAsync();
+
+        Assert.Equal(new[] { "production" }, client.Environments);
+        Assert.False(client.IsEnabled("sit-only"));
+        Assert.True(client.IsEnabled("prod-only"));
+    }
 }

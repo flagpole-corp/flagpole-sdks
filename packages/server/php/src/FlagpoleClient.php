@@ -32,6 +32,9 @@ final class FlagpoleClient
 
     private ?FlagpoleException $lastError = null;
 
+    /** From X-Flagpole-Environment: replaces the configured environments when set. */
+    private ?string $serverEnvironment = null;
+
     private bool $initialized = false;
 
     public function __construct(
@@ -131,23 +134,29 @@ final class FlagpoleClient
 
     private function load(bool $force): void
     {
-        $raw = null;
+        $loaded = null;
 
         if (!$force && $this->cache !== null) {
             $cached = $this->cache->get(self::CACHE_KEY);
-            if (is_array($cached)) {
+            if (is_array($cached) && isset($cached['flags']) && is_array($cached['flags'])) {
+                /** @var array{flags: list<array<string, mixed>>, environment: string|null} $cached */
+                $loaded = $cached;
+            } elseif (is_array($cached) && array_is_list($cached)) {
+                // entry written by an older SDK version: flags only
                 /** @var list<array<string, mixed>> $cached */
-                $raw = $cached;
+                $loaded = ['flags' => $cached, 'environment' => null];
             }
         }
 
-        if ($raw === null) {
-            $raw = $this->api->fetchFlags($this->config->environments);
-            $this->cache?->set(self::CACHE_KEY, $raw, $this->config->cacheTtl);
+        if ($loaded === null) {
+            $loaded = $this->api->fetchFlags($this->config->environments);
+            $this->cache?->set(self::CACHE_KEY, $loaded, $this->config->cacheTtl);
         }
 
+        $this->serverEnvironment = $loaded['environment'] ?? null;
+
         $indexed = [];
-        foreach ($raw as $item) {
+        foreach ($loaded['flags'] as $item) {
             $flag = FeatureFlag::fromArray($item);
             if ($this->matchesEnvironment($flag)) {
                 $indexed[$flag->name] = $flag;
@@ -158,13 +167,24 @@ final class FlagpoleClient
         $this->lastError = null;
     }
 
+    /**
+     * The environments this client evaluates for: the API key's environment when the
+     * server reports one (X-Flagpole-Environment), otherwise the configured list (null = all).
+     *
+     * @return list<string>|null
+     */
+    public function environments(): ?array
+    {
+        return $this->serverEnvironment !== null ? [$this->serverEnvironment] : $this->config->environments;
+    }
+
     private function matchesEnvironment(FeatureFlag $flag): bool
     {
         if ($flag->environments === []) {
             return true;
         }
 
-        $filter = $this->config->environments;
+        $filter = $this->environments();
         if ($filter === null || $filter === []) {
             return true;
         }

@@ -25,7 +25,16 @@ final class CurlTransport implements Transport
             $headerLines[] = $name . ': ' . $value;
         }
 
+        $responseHeaders = [];
         curl_setopt_array($handle, [
+            CURLOPT_HEADERFUNCTION => static function (\CurlHandle $curl, string $line) use (&$responseHeaders): int {
+                $parts = explode(':', $line, 2);
+                if (count($parts) === 2) {
+                    $responseHeaders[strtolower(trim($parts[0]))] = trim($parts[1]);
+                }
+
+                return strlen($line);
+            },
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => $headerLines,
             CURLOPT_TIMEOUT => $this->timeout,
@@ -44,6 +53,6 @@ final class CurlTransport implements Transport
         $status = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         curl_close($handle);
 
-        return new TransportResponse((int) $status, is_string($body) ? $body : '');
+        return new TransportResponse((int) $status, is_string($body) ? $body : '', $responseHeaders);
     }
 }

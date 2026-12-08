@@ -4,9 +4,22 @@ import type { FeatureFlag, Environment, FeatureFlagConfig } from "../types";
 import { DEFAULT_CONFIG } from "../config/config";
 import { ENVIRONMENTS } from "../types";
 
+/** Response header naming the API key's environment (flagpole-sdks spec/evaluation.md). */
+const ENVIRONMENT_HEADER = "X-Flagpole-Environment";
+
+/** An environment key, or null for "*", blank or a missing header. */
+export const scopedEnvironment = (
+  header: string | null | undefined
+): string | null => {
+  const value = header?.trim() ?? "";
+  return value && value !== "*" ? value : null;
+};
+
 export class FeatureFlagService {
   private socket: Socket | null = null;
-  private activeEnvironments: Environment[];
+  private readonly configuredEnvironments: Environment[];
+  /** The API key's environment when scoped, otherwise the configured list. */
+  private activeEnvironments: string[];
 
   // Reactive state
   public flags: Ref<Record<string, FeatureFlag>> = ref({});
@@ -14,7 +27,8 @@ export class FeatureFlagService {
   public error: Ref<Error | null> = ref(null);
 
   constructor(private config: FeatureFlagConfig) {
-    this.activeEnvironments = this.config.environments || [...ENVIRONMENTS];
+    this.configuredEnvironments = this.config.environments || [...ENVIRONMENTS];
+    this.activeEnvironments = [...this.configuredEnvironments];
     this.initialize();
   }
 
@@ -37,6 +51,11 @@ export class FeatureFlagService {
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
+
+      const scoped = scopedEnvironment(response.headers.get(ENVIRONMENT_HEADER));
+      this.activeEnvironments = scoped
+        ? [scoped]
+        : [...this.configuredEnvironments];
 
       const flagsArray: FeatureFlag[] = await response.json();
 
@@ -68,7 +87,7 @@ export class FeatureFlagService {
     this.socket = io(wsUrl, {
       auth: { apiKey: this.config.apiKey },
       query: {
-        environments: this.activeEnvironments.join(","),
+        environments: this.configuredEnvironments.join(","),
       },
       forceNew: true,
       path: "/socket.io",
@@ -128,6 +147,11 @@ export class FeatureFlagService {
       (!flag.environments?.length ||
         flag.environments.some((env) => this.activeEnvironments.includes(env)))
     );
+  }
+
+  /** The environments this client evaluates for. */
+  public get environments(): string[] {
+    return [...this.activeEnvironments];
   }
 
   public getFlag(flagName: string): FeatureFlag | null {

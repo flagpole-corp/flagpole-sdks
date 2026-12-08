@@ -29,6 +29,7 @@ public sealed class FlagpoleClient : IAsyncDisposable, IDisposable
     private volatile IReadOnlyDictionary<string, FeatureFlag> _flags =
         new Dictionary<string, FeatureFlag>();
     private volatile bool _started;
+    private volatile string? _serverEnvironment;
     private Task? _pollTask;
 
     /// <summary>Creates a client. Performs no I/O until <see cref="StartAsync"/>.</summary>
@@ -92,9 +93,10 @@ public sealed class FlagpoleClient : IAsyncDisposable, IDisposable
     {
         var loaded = await _api.FetchFlagsAsync(_options.Environments, cancellationToken)
             .ConfigureAwait(false);
+        _serverEnvironment = loaded.Environment;
 
-        var next = new Dictionary<string, FeatureFlag>(loaded.Count);
-        foreach (var flag in loaded)
+        var next = new Dictionary<string, FeatureFlag>(loaded.Flags.Count);
+        foreach (var flag in loaded.Flags)
         {
             if (MatchesEnvironment(flag))
             {
@@ -187,6 +189,14 @@ public sealed class FlagpoleClient : IAsyncDisposable, IDisposable
         }
     }
 
+    /// <summary>
+    /// The environments this client evaluates for: the API key's environment when the server
+    /// reports one (<c>X-Flagpole-Environment</c>), otherwise <see cref="FlagpoleOptions.Environments"/>
+    /// (<c>null</c> means all).
+    /// </summary>
+    public IReadOnlyList<string>? Environments =>
+        _serverEnvironment is { } scoped ? new[] { scoped } : _options.Environments;
+
     private bool MatchesEnvironment(FeatureFlag flag)
     {
         if (flag.Environments.Count == 0)
@@ -194,8 +204,8 @@ public sealed class FlagpoleClient : IAsyncDisposable, IDisposable
             return true;
         }
 
-        var filter = _options.Environments;
-        if (filter is null || filter.Length == 0)
+        var filter = Environments;
+        if (filter is null || filter.Count == 0)
         {
             return true;
         }

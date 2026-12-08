@@ -5,6 +5,15 @@ import dev.useflagpole.FlagpoleException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
+/**
+ * The flags of one fetch, plus the API key's environment when the key is scoped to one
+ * (`null` for a legacy project-wide key or an API without the header).
+ */
+internal data class FlagSet(
+    val flags: List<FeatureFlag>,
+    val environment: String?,
+)
+
 /** Minimal REST client for the Flagpole SDK endpoint. */
 internal class ApiClient(
     private val apiKey: String,
@@ -16,7 +25,7 @@ internal class ApiClient(
     private val flagListSerializer = ListSerializer(FeatureFlag.serializer())
 
     /** `GET /api/feature-flags/sdk`, optionally filtered server-side by [environments]. */
-    suspend fun fetchFlags(environments: List<String>?): List<FeatureFlag> {
+    suspend fun fetchFlags(environments: List<String>?): FlagSet {
         val url =
             if (environments.isNullOrEmpty()) {
                 endpoint
@@ -37,10 +46,23 @@ internal class ApiClient(
             throw FlagpoleException.Api(response.statusCode, response.body)
         }
 
-        return try {
-            json.decodeFromString(flagListSerializer, response.body)
-        } catch (error: Exception) {
-            throw FlagpoleException.InvalidResponse("could not decode flag list: ${error.message}")
+        val flags =
+            try {
+                json.decodeFromString(flagListSerializer, response.body)
+            } catch (error: Exception) {
+                throw FlagpoleException.InvalidResponse("could not decode flag list: ${error.message}")
+            }
+        return FlagSet(flags, scopedEnvironment(response.header(ENVIRONMENT_HEADER)))
+    }
+
+    internal companion object {
+        /** Response header naming the API key's environment (spec/evaluation.md). */
+        const val ENVIRONMENT_HEADER: String = "X-Flagpole-Environment"
+
+        /** An environment key, or `null` for `*`, blank or a missing header. */
+        fun scopedEnvironment(header: String?): String? {
+            val value = header?.trim().orEmpty()
+            return if (value.isEmpty() || value == "*") null else value
         }
     }
 }

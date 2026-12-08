@@ -9,6 +9,17 @@ import {
   FeatureFlagConfig,
 } from "../tokens/feature-flag.token";
 
+/** Response header naming the API key's environment (flagpole-sdks spec/evaluation.md). */
+const ENVIRONMENT_HEADER = "X-Flagpole-Environment";
+
+/** An environment key, or null for "*", blank or a missing header. */
+export const scopedEnvironment = (
+  header: string | null | undefined
+): string | null => {
+  const value = header?.trim() ?? "";
+  return value && value !== "*" ? value : null;
+};
+
 @Injectable({
   providedIn: "root",
 })
@@ -23,13 +34,16 @@ export class FeatureFlagService implements OnDestroy {
   public isLoading$: Observable<boolean> = this.loadingSubject.asObservable();
   public error$: Observable<Error | null> = this.errorSubject.asObservable();
 
-  private activeEnvironments: Environment[];
+  private readonly configuredEnvironments: Environment[];
+  /** The API key's environment when scoped, otherwise the configured list. */
+  private activeEnvironments: string[];
 
   constructor(
     private http: HttpClient,
     @Inject(FEATURE_FLAG_CONFIG) private config: FeatureFlagConfig
   ) {
-    this.activeEnvironments = this.config.environments || [...ENVIRONMENTS];
+    this.configuredEnvironments = this.config.environments || [...ENVIRONMENTS];
+    this.activeEnvironments = [...this.configuredEnvironments];
     this.initialize();
   }
 
@@ -44,12 +58,21 @@ export class FeatureFlagService implements OnDestroy {
         "x-api-key": this.config.apiKey,
       });
 
-      const flags = await this.http
+      const response = await this.http
         .get<FeatureFlag[]>(`${DEFAULT_CONFIG.API_URL}/api/feature-flags/sdk`, {
           headers,
+          observe: "response",
         })
         .toPromise();
 
+      const scoped = scopedEnvironment(
+        response?.headers.get(ENVIRONMENT_HEADER)
+      );
+      this.activeEnvironments = scoped
+        ? [scoped]
+        : [...this.configuredEnvironments];
+
+      const flags = response?.body;
       if (flags) {
         const flagsMap = flags.reduce((acc, flag) => {
           if (
@@ -83,7 +106,7 @@ export class FeatureFlagService implements OnDestroy {
     this.socket = io(wsUrl, {
       auth: { apiKey: this.config.apiKey },
       query: {
-        environments: this.activeEnvironments.join(","),
+        environments: this.configuredEnvironments.join(","),
       },
       forceNew: true,
       path: "/socket.io",

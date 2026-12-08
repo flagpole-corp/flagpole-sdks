@@ -31,11 +31,25 @@ Version: **1**
 Values are compared as strings unless stated otherwise. A context value that is missing, `null` or
 an empty string counts as **missing**.
 
+## The client's environment
+
+`GET /api/feature-flags/sdk` answers with an `X-Flagpole-Environment` header:
+
+- **An environment key** (e.g. `production`): the API key is scoped to that environment. The
+  server already returned only that environment's flags, so the SDK **replaces its configured
+  environment filter with exactly that environment**, for this response's flags and for every
+  later realtime update. A configured `environments` option is ignored. Log it once at
+  debug level if it differs.
+- **`*` or no header** (a legacy project-wide key, or an older API): keep the configured filter.
+
+Read the header on every fetch (initial load and refreshes), since a key can be rotated to one with
+another scope. Browsers can read it because the API exposes it through CORS.
+
 ## Algorithm
 
 1. If `isEnabled` is not `true`, return **false**.
-2. Environment check (unchanged from SDK v0): if the flag lists environments and none of them is
-   among the client's environments, return **false**.
+2. Environment check: if the flag lists environments and none of them is among the client's
+   environments (see "The client's environment" above), return **false**.
 3. Read `conditions`. If it isn't an object with a `conditions` array, or that array is empty,
    return **true**. This also covers legacy shapes such as `{}`, which keep their old meaning
    (plain on/off).

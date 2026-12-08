@@ -5,7 +5,7 @@
 /// [FlagpoleClient] directly.
 library;
 
-export 'src/api_client.dart' show FlagpoleApiClient, FlagpoleApiException;
+export 'src/api_client.dart' show FlagSet, FlagpoleApiClient, FlagpoleApiException;
 export 'src/feature_flag.dart' show FeatureFlag;
 export 'src/flagpole_client.dart' show FlagpoleClient;
 export 'src/flagpole_config.dart'

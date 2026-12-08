@@ -15,6 +15,9 @@ use Flagpole\Transport\Transport;
  */
 final class ApiClient
 {
+    /** Response header naming the API key's environment (spec/evaluation.md). */
+    public const ENVIRONMENT_HEADER = 'X-Flagpole-Environment';
+
     private readonly string $endpoint;
 
     public function __construct(
@@ -30,7 +33,8 @@ final class ApiClient
      *
      * @param list<string>|null $environments
      *
-     * @return list<array<string, mixed>> the raw flag objects
+     * @return array{flags: list<array<string, mixed>>, environment: string|null} the raw flag
+     *     objects, and the API key's environment when the key is scoped to one
      */
     public function fetchFlags(?array $environments): array
     {
@@ -67,6 +71,14 @@ final class ApiClient
             }
         }
 
-        return $flags;
+        return ['flags' => $flags, 'environment' => self::scopedEnvironment($response->header(self::ENVIRONMENT_HEADER))];
+    }
+
+    /** An environment key, or null for `*`, blank or a missing header. */
+    public static function scopedEnvironment(?string $header): ?string
+    {
+        $value = $header === null ? '' : trim($header);
+
+        return $value === '' || $value === '*' ? null : $value;
     }
 }

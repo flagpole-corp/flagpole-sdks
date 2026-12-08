@@ -11,6 +11,7 @@ internal sealed class FlagServer : IDisposable
     private readonly TestServer _server;
     private volatile string _body;
     private volatile int _status;
+    private volatile string? _environmentHeader;
 
     public string? LastApiKey { get; private set; }
 
@@ -30,6 +31,11 @@ internal sealed class FlagServer : IDisposable
             LastApiKey = context.Request.Headers["x-api-key"];
             LastQueryString = context.Request.QueryString.Value;
             context.Response.StatusCode = _status;
+            if (_environmentHeader is { } env)
+            {
+                context.Response.Headers["X-Flagpole-Environment"] = env;
+            }
+
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsync(_body);
         }));
@@ -45,6 +51,8 @@ internal sealed class FlagServer : IDisposable
         _status = status;
         _body = body;
     }
+
+    public void SetEnvironmentHeader(string? value) => _environmentHeader = value;
 
     public void Dispose()
     {

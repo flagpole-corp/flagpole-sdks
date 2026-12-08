@@ -13,6 +13,15 @@ import java.util.Map;
 /** Minimal REST client for the Flagpole SDK endpoint. */
 public final class ApiClient {
 
+  /** Response header naming the API key's environment (spec/evaluation.md). */
+  public static final String ENVIRONMENT_HEADER = "X-Flagpole-Environment";
+
+  /**
+   * The flags of one fetch, plus the API key's environment when the key is scoped to one ({@code
+   * null} for a legacy project-wide key or an API without the header).
+   */
+  public record FlagSet(List<FeatureFlag> flags, String environment) {}
+
   private static final TypeReference<List<FeatureFlag>> FLAG_LIST =
       new TypeReference<List<FeatureFlag>>() {};
 
@@ -29,7 +38,7 @@ public final class ApiClient {
   }
 
   /** {@code GET /api/feature-flags/sdk}, optionally filtered server-side by {@code environments}. */
-  public List<FeatureFlag> fetchFlags(List<String> environments) {
+  public FlagSet fetchFlags(List<String> environments) {
     String url = endpoint;
     if (environments != null && !environments.isEmpty()) {
       url += "?environments=" + URLEncoder.encode(String.join(",", environments), StandardCharsets.UTF_8);
@@ -45,10 +54,21 @@ public final class ApiClient {
 
     try {
       List<FeatureFlag> flags = mapper.readValue(response.body(), FLAG_LIST);
-      return flags == null ? List.of() : flags;
+      return new FlagSet(
+          flags == null ? List.of() : flags,
+          scopedEnvironment(response.header(ENVIRONMENT_HEADER)));
     } catch (Exception e) {
       throw new FlagpoleException.InvalidResponse("could not decode flag list: " + e.getMessage(), e);
     }
+  }
+
+  /** An environment key, or {@code null} for {@code *}, blank or a missing header. */
+  static String scopedEnvironment(String header) {
+    if (header == null) {
+      return null;
+    }
+    String value = header.trim();
+    return value.isEmpty() || value.equals("*") ? null : value;
   }
 
   private static String stripTrailingSlash(String s) {

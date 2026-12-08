@@ -29,7 +29,7 @@ public final class HttpClientTransport implements FlagTransport {
     try {
       HttpResponse<String> response =
           httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString());
-      return new Response(response.statusCode(), response.body());
+      return new Response(response.statusCode(), response.body(), response.headers().map());
     } catch (IOException e) {
       throw new FlagpoleException.Transport(
           e.getMessage() == null ? "request failed" : e.getMessage(), e);

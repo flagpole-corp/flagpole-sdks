@@ -46,6 +46,8 @@ public final class FlagpoleClient: ObservableObject {
 
     private let api: APIClient
     private let environmentFilter: [String]?
+    /// From `X-Flagpole-Environment`: replaces the configured environments when set.
+    private var serverEnvironment: String?
     private var pollTask: Task<Void, Never>?
     private var foregroundObserver: (any NSObjectProtocol)?
 
@@ -102,8 +104,9 @@ public final class FlagpoleClient: ObservableObject {
 
         do {
             let loaded = try await api.fetchFlags(environments: environmentFilter)
+            serverEnvironment = loaded.environment
             var next: [String: FeatureFlag] = [:]
-            for flag in loaded where matchesEnvironment(flag) {
+            for flag in loaded.flags where matchesEnvironment(flag) {
                 next[flag.name] = flag
             }
             flags = next
@@ -173,10 +176,17 @@ public final class FlagpoleClient: ObservableObject {
         }
     }
 
+    /// The environments this client evaluates for: the API key's environment when the server
+    /// reports one (`X-Flagpole-Environment`), otherwise the configured list (`nil` means all).
+    public var environments: [String]? {
+        if let serverEnvironment { return [serverEnvironment] }
+        return environmentFilter
+    }
+
     private func matchesEnvironment(_ flag: FeatureFlag) -> Bool {
         guard !flag.environments.isEmpty else { return true }
-        guard let environmentFilter, !environmentFilter.isEmpty else { return true }
-        return flag.environments.contains { environmentFilter.contains($0) }
+        guard let filter = environments, !filter.isEmpty else { return true }
+        return flag.environments.contains { filter.contains($0) }
     }
 
     private func startForegroundObserverIfNeeded() {

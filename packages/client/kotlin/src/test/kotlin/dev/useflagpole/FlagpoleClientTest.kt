@@ -136,4 +136,38 @@ class FlagpoleClientTest {
             assertEquals(true, c.featureFlagFlow("new-checkout").first())
             c.close()
         }
+
+    private val scoped =
+        """
+        [
+          { "_id": "1", "name": "sit-only", "isEnabled": true, "environments": ["sit1"] },
+          { "_id": "2", "name": "prod-only", "isEnabled": true, "environments": ["production"] }
+        ]
+        """.trimIndent()
+
+    @Test
+    fun `key environment replaces configured environments`() =
+        runTest {
+            val transport = FakeTransport.json(scoped, headers = mapOf("X-Flagpole-Environment" to "sit1"))
+            val c = client(transport, environments = listOf("production"))
+            c.start()
+
+            assertEquals(listOf("sit1"), c.environments)
+            assertTrue(c.isEnabled("sit-only"))
+            assertFalse(c.isEnabled("prod-only"))
+            c.close()
+        }
+
+    @Test
+    fun `legacy key keeps configured environments`() =
+        runTest {
+            val transport = FakeTransport.json(scoped, headers = mapOf("x-flagpole-environment" to "*"))
+            val c = client(transport, environments = listOf("production"))
+            c.start()
+
+            assertEquals(listOf("production"), c.environments)
+            assertFalse(c.isEnabled("sit-only"))
+            assertTrue(c.isEnabled("prod-only"))
+            c.close()
+        }
 }
