@@ -53,5 +53,6 @@ jobs:
             --verbose
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: 'true'
+          # npm only accepts provenance from public repositories.
+          NPM_CONFIG_PROVENANCE: ${{ github.event.repository.private && 'false' || 'true' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
