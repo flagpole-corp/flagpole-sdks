@@ -68,6 +68,13 @@ jobs:
           for id in $PACKAGES; do
             [ -f "$id.${{ steps.version.outputs.version }}.nupkg" ] || { echo "::error::missing $id.${{ steps.version.outputs.version }}.nupkg"; exit 1; }
           done
+          # Each package must carry its metadata (Directory.Build.props).
+          for id in $PACKAGES; do
+            nuspec=$(unzip -p "$id.${{ steps.version.outputs.version }}.nupkg" "$id.nuspec")
+            for tag in "<license type=\"expression\">MIT</license>" "<readme>README.md</readme>" "<authors>Flagpole</authors>"; do
+              echo "$nuspec" | grep -qF "$tag" || { echo "::error::$id.nuspec has no $tag"; exit 1; }
+            done
+          done
           # Flagpole.AspNetCore must depend on the Flagpole version released with it.
           unzip -p "Flagpole.AspNetCore.${{ steps.version.outputs.version }}.nupkg" Flagpole.AspNetCore.nuspec \
             | grep -E '<dependency id="Flagpole" version="\[?${{ steps.version.outputs.version }}' \
