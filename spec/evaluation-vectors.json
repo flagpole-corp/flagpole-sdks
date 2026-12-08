@@ -1,0 +1,78 @@
+{
+  "specVersion": 1,
+  "description": "Shared cases for spec/evaluation.md. Each SDK runs every case: evaluate `conditions` for a flag named `flag` (or 'rollout' when absent) with `context` at instant `now`, and expect `expected`. isEnabled and environment checks are out of scope here; flags are assumed on.",
+  "defaultNow": "2026-12-08T15:30:00Z",
+  "fnv1a32": [
+    { "input": "", "expected": 2166136261 },
+    { "input": "a", "expected": 3826002220 },
+    { "input": "foobar", "expected": 3214735720 },
+    { "input": "é", "expected": 513665217 },
+    { "input": "rollout.user-2", "expected_mod_10000": 6308 }
+  ],
+  "cases": [
+    { "name": "no conditions object", "conditions": null, "context": {}, "expected": true },
+    { "name": "legacy empty object", "conditions": {}, "context": {}, "expected": true },
+    { "name": "legacy userGroups/percentage shape is ignored", "conditions": { "userGroups": ["beta"], "percentage": 10 }, "context": {}, "expected": true },
+    { "name": "empty conditions list", "conditions": { "operator": "AND", "conditions": [] }, "context": {}, "expected": true },
+    { "name": "unknown condition type fails closed", "conditions": { "operator": "AND", "conditions": [{ "type": "magic" }] }, "context": {}, "expected": false },
+    { "name": "custom type is not supported yet", "conditions": { "operator": "OR", "conditions": [{ "type": "custom", "rules": { "attribute": "plan", "operator": "equals", "values": ["pro"] } }] }, "context": { "plan": "pro" }, "expected": false },
+    { "name": "malformed condition entry", "conditions": { "operator": "AND", "conditions": ["nope"] }, "context": {}, "expected": false },
+
+    { "name": "tenant: listed tenant matches", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "tenantId": ["globex", "acme"] } }] }, "context": { "tenantId": "globex" }, "expected": true },
+    { "name": "tenant: other tenant does not match", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "tenantId": ["globex"] } }] }, "context": { "tenantId": "initech" }, "expected": false },
+    { "name": "tenant: missing tenant does not match", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "tenantId": ["globex"] } }] }, "context": { "userId": "u1" }, "expected": false },
+    { "name": "tenant: comparison is case-sensitive", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "tenantId": ["globex"] } }] }, "context": { "tenantId": "Globex" }, "expected": false },
+    { "name": "tenant: numeric context value is compared as string", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "tenantId": ["42"] } }] }, "context": { "tenantId": 42 }, "expected": true },
+
+    { "name": "user: empty lists add no constraint", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "email": [], "emailDomain": [], "userId": [], "userType": [], "tenantId": [] } }] }, "context": {}, "expected": true },
+    { "name": "user: blank entries are dropped", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "userId": ["", "  "] } }] }, "context": {}, "expected": true },
+    { "name": "user: email is case-insensitive", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "email": ["Ana@Example.com"] } }] }, "context": { "email": "ana@example.COM" }, "expected": true },
+    { "name": "user: email domain with leading @", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "emailDomain": ["@acme.io"] } }] }, "context": { "email": "bo@ACME.io" }, "expected": true },
+    { "name": "user: email domain does not match subdomain", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "emailDomain": ["acme.io"] } }] }, "context": { "email": "bo@eu.acme.io" }, "expected": false },
+    { "name": "user: every specified field must match (AND)", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "tenantId": ["globex"], "userType": ["admin"] } }] }, "context": { "tenantId": "globex", "userType": "viewer" }, "expected": false },
+    { "name": "user: userId exact", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "userId": ["u1", "u2"] } }] }, "context": { "userId": "u2" }, "expected": true },
+
+    { "name": "percentage: 0 is always off", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": 0 }] }, "context": { "userId": "user-4" }, "expected": false },
+    { "name": "percentage: 100 is always on, even without a key", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": 100 }] }, "context": {}, "expected": true },
+    { "name": "percentage: missing key is off", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": 50 }] }, "context": {}, "expected": false },
+    { "name": "percentage: bucket 1070 is inside 25%", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": 25 }] }, "context": { "userId": "user-4" }, "expected": true },
+    { "name": "percentage: bucket 3927 is outside 25%", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": 25 }] }, "context": { "userId": "user-3" }, "expected": false },
+    { "name": "percentage: boundary just inside (6308 < 6309)", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": 63.09 }] }, "context": { "userId": "user-2" }, "expected": true },
+    { "name": "percentage: boundary exclusive (6308 !< 6308)", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": 63.08 }] }, "context": { "userId": "user-2" }, "expected": false },
+    { "name": "percentage: bucket by tenant attribute (5603 < 6000)", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": 60, "attribute": "tenantId" }] }, "context": { "tenantId": "globex", "userId": "user-1" }, "expected": true },
+    { "name": "percentage: bucket by tenant attribute (3202 !< 3000)", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": 30, "attribute": "tenantId" }] }, "context": { "tenantId": "initech", "userId": "user-4" }, "expected": false },
+    { "name": "percentage: non-number value", "conditions": { "operator": "AND", "conditions": [{ "type": "percentage", "value": "50" }] }, "context": { "userId": "user-4" }, "expected": false },
+
+    { "name": "time: inside window", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "startDate": "2026-12-01T00:00:00Z", "endDate": "2026-12-31T00:00:00Z" } }] }, "context": {}, "expected": true },
+    { "name": "time: before start", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "startDate": "2026-12-09T00:00:00Z" } }] }, "context": {}, "expected": false },
+    { "name": "time: end is exclusive", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "endDate": "2026-12-08T15:30:00Z" } }] }, "context": {}, "expected": false },
+    { "name": "time: start is inclusive", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "startDate": "2026-12-08T15:30:00Z" } }] }, "context": {}, "expected": true },
+    { "name": "time: empty strings are not specified", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "startDate": "", "endDate": "", "timeZone": "UTC", "daysOfWeek": [], "hours": [] } }] }, "context": {}, "expected": true },
+    { "name": "time: Tuesday 15h UTC matches day and hour", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "daysOfWeek": [2], "hours": [15] } }] }, "context": {}, "expected": true },
+    { "name": "time: same instant is 12h in Sao Paulo", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "timeZone": "America/Sao_Paulo", "hours": [12] } }] }, "context": {}, "expected": true },
+    { "name": "time: same instant is already Wednesday in Tokyo", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "timeZone": "Asia/Tokyo", "daysOfWeek": [2] } }] }, "context": {}, "expected": false },
+    { "name": "time: date-time without offset means UTC", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "startDate": "2026-12-08T15:00:00", "endDate": "2026-12-08T16:00:00" } }] }, "context": {}, "expected": true },
+    { "name": "time: date-only means UTC midnight", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "endDate": "2026-12-08" } }] }, "context": {}, "expected": false },
+    { "name": "time: millisecond precision with Z", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "startDate": "2026-12-08T15:29:59.999Z" } }] }, "context": {}, "expected": true },
+    { "name": "time: explicit offset is respected (13:00-03:00 = 16:00Z, after now)", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "startDate": "2026-12-08T13:00:00-03:00" } }] }, "context": {}, "expected": false },
+    { "name": "time: explicit offset +01:00 (16:31+01:00 = 15:31Z, before end)", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "endDate": "2026-12-08T16:31:00+01:00" } }] }, "context": {}, "expected": true },
+    { "name": "time: unknown time zone fails closed", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "timeZone": "Mars/Base", "hours": [15] } }] }, "context": {}, "expected": false },
+    { "name": "time: unparseable date fails closed", "conditions": { "operator": "AND", "conditions": [{ "type": "time", "rules": { "startDate": "not a date" } }] }, "context": {}, "expected": false },
+
+    { "name": "geo: allow list match ignores case", "conditions": { "operator": "AND", "conditions": [{ "type": "geo", "rules": { "countries": ["BR", "PT"], "regions": [], "allowList": true } }] }, "context": { "country": "br" }, "expected": true },
+    { "name": "geo: deny list excludes listed country", "conditions": { "operator": "AND", "conditions": [{ "type": "geo", "rules": { "countries": ["US"], "allowList": false } }] }, "context": { "country": "US" }, "expected": false },
+    { "name": "geo: deny list lets others through", "conditions": { "operator": "AND", "conditions": [{ "type": "geo", "rules": { "countries": ["US"], "allowList": false } }] }, "context": { "country": "CA" }, "expected": true },
+    { "name": "geo: missing country fails closed even for deny list", "conditions": { "operator": "AND", "conditions": [{ "type": "geo", "rules": { "countries": ["US"], "allowList": false } }] }, "context": {}, "expected": false },
+    { "name": "geo: nothing specified", "conditions": { "operator": "AND", "conditions": [{ "type": "geo", "rules": { "countries": [], "regions": [], "allowList": true } }] }, "context": {}, "expected": true },
+
+    { "name": "device: browser ignores case", "conditions": { "operator": "AND", "conditions": [{ "type": "device", "rules": { "browsers": ["Chrome"], "os": [], "versions": [], "mobile": false } }] }, "context": { "browser": "chrome" }, "expected": true },
+    { "name": "device: mobile false adds no constraint", "conditions": { "operator": "AND", "conditions": [{ "type": "device", "rules": { "browsers": [], "os": [], "versions": [], "mobile": false } }] }, "context": { "mobile": true }, "expected": true },
+    { "name": "device: mobile true requires mobile", "conditions": { "operator": "AND", "conditions": [{ "type": "device", "rules": { "mobile": true } }] }, "context": { "mobile": false }, "expected": false },
+    { "name": "device: version is exact", "conditions": { "operator": "AND", "conditions": [{ "type": "device", "rules": { "versions": ["17.2"] } }] }, "context": { "version": "17.20" }, "expected": false },
+
+    { "name": "operator AND: all must hold", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "tenantId": ["globex"] } }, { "type": "geo", "rules": { "countries": ["BR"] } }] }, "context": { "tenantId": "globex", "country": "US" }, "expected": false },
+    { "name": "operator OR: any may hold", "conditions": { "operator": "OR", "conditions": [{ "type": "user", "rules": { "tenantId": ["globex"] } }, { "type": "geo", "rules": { "countries": ["BR"] } }] }, "context": { "tenantId": "globex", "country": "US" }, "expected": true },
+    { "name": "operator missing defaults to AND", "conditions": { "conditions": [{ "type": "user", "rules": { "tenantId": ["globex"] } }, { "type": "percentage", "value": 0 }] }, "context": { "tenantId": "globex" }, "expected": false },
+    { "name": "tenant rollout: 50% of one tenant's users", "flag": "rollout", "conditions": { "operator": "AND", "conditions": [{ "type": "user", "rules": { "tenantId": ["globex"] } }, { "type": "percentage", "value": 50 }] }, "context": { "tenantId": "globex", "userId": "user-4" }, "expected": true }
+  ]
+}

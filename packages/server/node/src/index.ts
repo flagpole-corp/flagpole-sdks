@@ -1,5 +1,6 @@
 export * from './lib/node.js';
 export { FlagpoleClient } from './lib/FlagpoleClient';
+export { evaluateConditions, fnv1a32 } from './lib/evaluate';
 
 export * from './types';
 

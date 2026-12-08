@@ -129,3 +129,19 @@ def test_refresh_rereads() -> None:
 def test_api_key_required() -> None:
     with pytest.raises(ValueError, match="api_key"):
         FlagpoleClient("")
+
+
+@responses.activate
+def test_targeting_rules_use_context() -> None:
+    flag = _flag("tenant-beta")
+    flag["conditions"] = {
+        "operator": "AND",
+        "conditions": [{"type": "user", "rules": {"tenantId": ["globex"]}}],
+    }
+    client = _client([flag])
+    client.initialize()
+
+    assert client.is_feature_enabled("tenant-beta", {"tenantId": "globex"}) is True
+    assert client.is_feature_enabled("tenant-beta", {"tenantId": "initech"}) is False
+    assert client.is_feature_enabled("tenant-beta") is False
+    client.close()

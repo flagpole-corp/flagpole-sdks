@@ -11,6 +11,7 @@ import { DEFAULT_CONFIG } from '../config';
 import { MemoryCache } from '../utils/cache';
 import { HttpClient } from '../utils/httpClient';
 import { createLogger } from '../utils/logger';
+import { evaluateConditions } from './evaluate';
 
 export class FlagpoleClient {
   private config: Required<FeatureFlagConfig>;
@@ -228,7 +229,6 @@ export class FlagpoleClient {
         return fallback;
       }
 
-      // Basic evaluation - you can extend this with more complex logic
       const isEnabled = this.evaluateFlag(flag, context);
       this.logger.debug(`Flag evaluation: ${flagName} = ${isEnabled}`);
 
@@ -288,7 +288,6 @@ export class FlagpoleClient {
    */
   private evaluateFlag(
     flag: FeatureFlag,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- TODO: evaluation context is not yet applied to flag conditions
     context?: EvaluationContext
   ): boolean {
     if (!flag.isEnabled) {
@@ -305,10 +304,8 @@ export class FlagpoleClient {
       }
     }
 
-    // Add more sophisticated evaluation logic here based on flag.conditions
-    // This is a simplified version - you can extend with targeting rules
-
-    return true;
+    // Targeting rules (spec/evaluation.md)
+    return evaluateConditions(flag, context ?? {});
   }
 
   /**

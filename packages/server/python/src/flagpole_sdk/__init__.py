@@ -23,6 +23,7 @@ from .errors import (
     FlagpoleError,
     FlagpoleNotInitializedError,
 )
+from .evaluate import evaluate_conditions, fnv1a32
 from .models import EvaluationContext, FeatureFlag
 
 __version__ = "0.0.1"
@@ -38,5 +39,7 @@ __all__ = [
     "FlagpoleError",
     "FlagpoleNotInitializedError",
     "__version__",
+    "evaluate_conditions",
+    "fnv1a32",
     "require_feature_flag",
 ]
