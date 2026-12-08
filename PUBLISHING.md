@@ -11,14 +11,14 @@ Legend: `[x]` done, `[ ]` to do.
 - [x] You: pending trusted publisher on PyPI (no token needed)
 - [x] You: GitHub environment `pypi` in flagpole-sdks
 - [x] Claude: `release-python.yml` workflow + version 0.1.0 (PR #20)
-- [ ] Claude: dry run (build only), then publish
-- [ ] Verified: `pip install flagpole-sdk==0.1.0` works
+- [x] Claude: dry run (build only), then publish (tag `python@0.1.0`)
+- [x] Verified: 0.1.0 on pypi.org (wheel + sdist), 2026-12-08
 
 ## 2. .NET → NuGet (`Flagpole`, `Flagpole.AspNetCore`)
 
-- [ ] You: nuget.org account (Microsoft account), reserve nothing yet
-- [ ] You: API key scoped to `Flagpole*`, saved as secret `NUGET_API_KEY`
-- [ ] Claude: `release-dotnet.yml` workflow + version 0.1.0 (PR)
+- [x] You: nuget.org account (sign in with a Microsoft account), 2FA on
+- [x] You: trusted publishing policy on nuget.org + GitHub environment `nuget` + secret `NUGET_USER` (or, without trusted publishing: API key as secret `NUGET_API_KEY`)
+- [x] Claude: `release-dotnet.yml` workflow + version 0.1.0 (PR #21)
 - [ ] Claude: dry run (pack only), then publish
 - [ ] Verified: both packages on nuget.org at 0.1.0
 

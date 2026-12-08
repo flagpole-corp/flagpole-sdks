@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(IsPackable)' == 'true'">
-    <Version>0.0.1</Version>
+    <Version>0.1.0</Version>
     <Authors>Flagpole</Authors>
     <Company>Flagpole</Company>
     <PackageProjectUrl>https://github.com/flagpole-corp/flagpole-sdks</PackageProjectUrl>
