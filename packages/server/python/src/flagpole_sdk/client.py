@@ -21,6 +21,7 @@ from .config import (
     FlagpoleEnvironment,
 )
 from .errors import FlagpoleAPIError
+from .evaluate import evaluate_conditions
 from .models import EvaluationContext, FeatureFlag
 
 if TYPE_CHECKING:
@@ -329,7 +330,7 @@ class FlagpoleClient:
     def _evaluate(
         self, flag: FeatureFlag, context: EvaluationContext | None
     ) -> bool:
-        # NOTE: context-based targeting rules are evaluated server-side; the SDK
-        # currently applies only the enabled flag + environment check.
-        del context
-        return flag.is_enabled and self._matches_environment(flag)
+        if not flag.is_enabled or not self._matches_environment(flag):
+            return False
+        # Targeting rules (spec/evaluation.md).
+        return evaluate_conditions(flag.name, flag.conditions, context)

@@ -80,15 +80,28 @@ func (c *Client) Close() error {
 	return nil
 }
 
-// IsEnabled reports whether name is on for this client's environments. It
-// returns the configured fallback (default false) for an unknown flag, a
-// disabled flag, or a flag that does not target this client's environments.
+// IsEnabled reports whether name is on for this client's environments, with an
+// empty evaluation context. It is IsEnabledFor(name, nil): a flag whose
+// targeting rules need context (a tenant, a user, a country) is off.
 func (c *Client) IsEnabled(name string) bool {
+	return c.IsEnabledFor(name, nil)
+}
+
+// IsEnabledFor reports whether name is on for ctx. The flag must be on, target
+// one of this client's environments, and match its targeting rules (see
+// spec/evaluation.md). It returns the configured fallback (default false) for
+// an unknown flag.
+//
+//	client.IsEnabledFor("new-checkout", flagpole.EvalContext{"tenantId": "globex", "userId": u.ID})
+func (c *Client) IsEnabledFor(name string, ctx EvalContext) bool {
 	flag, ok := c.Flag(name)
 	if !ok {
 		return c.cfg.fallbacks[name]
 	}
-	return flag.IsEnabled && flag.matchesEnv(c.cfg.envFilter)
+	if !flag.IsEnabled || !flag.matchesEnv(c.cfg.envFilter) {
+		return false
+	}
+	return EvaluateConditions(flag.Name, flag.Conditions, ctx, time.Now())
 }
 
 // Flag returns the full flag and whether it was found.

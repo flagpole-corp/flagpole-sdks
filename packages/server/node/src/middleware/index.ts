@@ -34,6 +34,7 @@ export function flagpoleMiddleware(client: FlagpoleClient) {
       const context: EvaluationContext = {
         userId: req.headers['x-user-id'] as string,
         userType: req.headers['x-user-type'] as string,
+        tenantId: req.headers['x-tenant-id'] as string,
         email: req.headers['x-user-email'] as string,
         country: req.headers['x-user-country'] as string,
         browser: req.headers['user-agent'],

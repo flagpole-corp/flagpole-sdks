@@ -41,10 +41,16 @@ export interface CacheEntry {
 
 export interface EvaluationContext {
   userId?: string;
+  /** Your customer/tenant identifier, matched by "Tenants" in user targeting rules. */
+  tenantId?: string;
   userType?: string;
   email?: string;
+  /** ISO 3166-1 alpha-2 country code. */
   country?: string;
+  region?: string;
   browser?: string;
   os?: string;
+  version?: string;
+  mobile?: boolean;
   [key: string]: any;
 }

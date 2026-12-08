@@ -71,8 +71,10 @@ jobs:
 
   python:
     name: ruff · mypy · pytest (python)
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) no longer ships Python 3.9, our minimum supported version.
+    runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         python-version: ['3.9', '3.12']
     defaults:

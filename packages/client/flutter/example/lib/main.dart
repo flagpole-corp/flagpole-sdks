@@ -1,4 +1,7 @@
 import 'package:flagpole/flagpole.dart';
+// Flutter 3.47+ moves Material to package:material_ui. Keep the classic import so
+// the example runs on every Flutter version this SDK supports.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 // Replace with your key from https://app.useflagpole.dev

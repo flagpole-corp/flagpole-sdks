@@ -47,6 +47,23 @@ if client.IsEnabled("new-checkout") {
 `Start` blocks on the initial fetch (bounded by the context) and then polls in
 the background. After that, `IsEnabled` does no network I/O.
 
+## Targeting rules
+
+Pass an `EvalContext` to apply the flag's targeting rules (tenants, users, email
+domains, percentage rollouts, time windows, countries, devices):
+
+```go
+on := client.IsEnabledFor("new-checkout", flagpole.EvalContext{
+	"tenantId": account.TenantID,
+	"userId":   user.ID,
+	"country":  "BR",
+})
+```
+
+`IsEnabled(name)` is `IsEnabledFor(name, nil)`: a flag whose rules need a tenant
+or user is off without context. Rules are evaluated locally against the cached
+flags, the same way as the Node.js and Python SDKs.
+
 ## `net/http` middleware
 
 ```go
@@ -73,6 +90,7 @@ Both work with chi, gorilla/mux, and the stdlib mux.
 | `NewClient(apiKey, ...Option)` | construct — no I/O |
 | `client.Start(ctx)` | initial fetch + start polling |
 | `client.IsEnabled(name)` | `bool` — fallback for unknown / disabled / non-matching |
+| `client.IsEnabledFor(name, ctx)` | `bool` — same, applying targeting rules to `ctx` |
 | `client.Flag(name)` | `(FeatureFlag, bool)` |
 | `client.AllFlags()` | `map[string]FeatureFlag` (copy) |
 | `client.Refresh(ctx)` | re-fetch now |

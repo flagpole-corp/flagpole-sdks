@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Targeting rules are now evaluated.** `is_feature_enabled(name, context)` applies
+  the flag's percentage, user (including the new `tenantId` list), time, geo and
+  device conditions, following `spec/evaluation.md`. Before this, only on/off and
+  environments were checked. Flags with targeting rules may now return `False`
+  when called without the context those rules need.
+- `evaluate_conditions()` and `fnv1a32()` are exported for testing.
+- `tzdata` is installed on Windows for time-zone rules.
+
 ## 0.0.1
 
 - Initial release.
