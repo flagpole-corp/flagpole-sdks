@@ -1,11 +1,15 @@
+import com.vanniktech.maven.publish.JavaLibrary
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.SonatypeHost
+
 plugins {
     `java-library`
-    `maven-publish`
+    id("com.vanniktech.maven.publish") version "0.30.0"
     id("com.diffplug.spotless") version "6.25.0"
 }
 
 group = "dev.useflagpole"
-version = "0.0.1"
+version = "0.1.0"
 
 repositories {
     mavenCentral()
@@ -15,7 +19,6 @@ java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(17)
     }
-    withSourcesJar()
 }
 
 val jacksonVersion = "2.17.2"
@@ -47,6 +50,11 @@ tasks.test {
     useJUnitPlatform()
 }
 
+// Javadoc is published (Maven Central requires it); don't fail the release on doc lint.
+tasks.withType<Javadoc>().configureEach {
+    (options as StandardJavadocDocletOptions).addStringOption("Xdoclint:none", "-quiet")
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-parameters")
 }
@@ -58,22 +66,38 @@ spotless {
     }
 }
 
-publishing {
-    publications {
-        create<MavenPublication>("maven") {
-            artifactId = "flagpole-java"
-            from(components["java"])
-            pom {
-                name.set("Flagpole Java SDK")
-                description.set("Feature-flag client for Java servers, with Servlet and Spring Boot glue")
-                url.set("https://github.com/flagpole-corp/flagpole-sdks")
-                licenses {
-                    license {
-                        name.set("MIT")
-                        url.set("https://github.com/flagpole-corp/flagpole-sdks/blob/main/LICENSE")
-                    }
-                }
+// Maven Central (Central Portal). Credentials and the signing key come from the
+// ORG_GRADLE_PROJECT_mavenCentral* / signingInMemoryKey* environment variables
+// set by .github/workflows/release-java.yml.
+mavenPublishing {
+    configure(JavaLibrary(javadocJar = JavadocJar.Javadoc(), sourcesJar = true))
+    publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL, automaticRelease = true)
+    signAllPublications()
+    coordinates("dev.useflagpole", "flagpole-java", version.toString())
+
+    pom {
+        name.set("Flagpole Java SDK")
+        description.set("Feature-flag client for Java servers, with Servlet and Spring Boot glue")
+        url.set("https://github.com/flagpole-corp/flagpole-sdks")
+        inceptionYear.set("2026")
+        licenses {
+            license {
+                name.set("MIT")
+                url.set("https://github.com/flagpole-corp/flagpole-sdks/blob/main/LICENSE")
             }
+        }
+        developers {
+            developer {
+                id.set("flagpole")
+                name.set("Flagpole")
+                email.set("flagpole.cloud@gmail.com")
+                url.set("https://useflagpole.dev")
+            }
+        }
+        scm {
+            url.set("https://github.com/flagpole-corp/flagpole-sdks")
+            connection.set("scm:git:https://github.com/flagpole-corp/flagpole-sdks.git")
+            developerConnection.set("scm:git:ssh://git@github.com/flagpole-corp/flagpole-sdks.git")
         }
     }
 }

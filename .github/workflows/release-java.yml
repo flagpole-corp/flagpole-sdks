@@ -1,0 +1,112 @@
+name: Release Java SDK
+
+# Manual release of dev.useflagpole:flagpole-java to Maven Central (Central Portal).
+# The version comes from `version` in packages/server/java/build.gradle.kts: bump it
+# in a PR first. Needs the `maven-central` environment with MAVEN_CENTRAL_USERNAME,
+# MAVEN_CENTRAL_PASSWORD (a Central Portal user token), SIGNING_KEY (armored private
+# key) and SIGNING_PASSWORD.
+#
+# The dry run also signs with the real key (publishToMavenLocal), so it checks the
+# secrets without uploading anything.
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Build, test, sign and stage locally only, no upload or tag'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-java
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GROUP_PATH: dev/useflagpole
+  ARTIFACT: flagpole-java
+
+defaults:
+  run:
+    working-directory: packages/server/java
+
+jobs:
+  release:
+    name: ${{ inputs.dry-run && 'dry run' || 'publish to Maven Central' }}
+    runs-on: ubuntu-latest
+    environment: maven-central
+    permissions:
+      contents: write # push the release tag
+    env:
+      ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+      ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+
+      - name: Check the secrets are set
+        run: |
+          missing=0
+          for name in ORG_GRADLE_PROJECT_mavenCentralUsername ORG_GRADLE_PROJECT_mavenCentralPassword \
+                      ORG_GRADLE_PROJECT_signingInMemoryKey ORG_GRADLE_PROJECT_signingInMemoryKeyPassword; do
+            [ -n "${!name}" ] || { echo "::error::$name is empty: check the maven-central environment secrets"; missing=1; }
+          done
+          exit $missing
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts | tr -d '\r')
+          [ -n "$version" ] || { echo "::error::No version in build.gradle.kts"; exit 1; }
+          if curl -sf -o /dev/null "https://repo1.maven.org/maven2/$GROUP_PATH/$ARTIFACT/$version/$ARTIFACT-$version.pom"; then
+            echo "::error::$ARTIFACT $version is already on Maven Central. Bump the version first."; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing $ARTIFACT $version"
+
+      - run: gradle assemble --no-daemon
+      - run: gradle test --no-daemon
+
+      # Builds every artifact Maven Central needs and signs it with the real key.
+      - name: Stage and sign locally
+        run: gradle publishToMavenLocal --no-daemon --no-configuration-cache
+
+      - name: Check the staged artifacts
+        run: |
+          v=${{ steps.version.outputs.version }}
+          dir="$HOME/.m2/repository/$GROUP_PATH/$ARTIFACT/$v"
+          ls -l "$dir"
+          status=0
+          for f in "$ARTIFACT-$v.jar" "$ARTIFACT-$v-sources.jar" "$ARTIFACT-$v-javadoc.jar" "$ARTIFACT-$v.pom" "$ARTIFACT-$v.module"; do
+            [ -f "$dir/$f" ] || { echo "::error::missing $f"; status=1; }
+            [ -f "$dir/$f.asc" ] || { echo "::error::missing signature $f.asc"; status=1; }
+          done
+          for tag in "<name>" "<description>" "<url>" "<license>" "<developer>" "<scm>"; do
+            grep -qF "$tag" "$dir/$ARTIFACT-$v.pom" || { echo "::error::the pom has no $tag"; status=1; }
+          done
+          exit $status
+
+      # Uploads to the Central Portal and releases once validation passes.
+      - name: Publish
+        if: ${{ inputs.dry-run != true }}
+        run: gradle publishAndReleaseToMavenCentral --no-daemon --no-configuration-cache
+
+      # Same tag style as the other SDKs (`{project}@{version}`).
+      - name: Tag the release
+        if: ${{ inputs.dry-run != true }}
+        working-directory: .
+        run: |
+          tag="java@${{ steps.version.outputs.version }}"
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "$tag"
