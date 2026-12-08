@@ -13,6 +13,10 @@ on:
         description: 'Preview only — no writes, tags, or publish'
         type: boolean
         default: true
+      publish-only:
+        description: 'Publish the versions already on this branch (no bump, no tags), e.g. to retry a failed publish'
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -24,6 +28,7 @@ permissions:
 
 env:
   NODE_VERSION: '20'
+  JS_SDKS: node,react,react-native,vue,angular
 
 jobs:
   release:
@@ -46,19 +51,45 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: nx release
+      # Bump versions, write changelogs, commit and tag (in the runner only).
+      - name: Version and changelog
+        if: ${{ inputs.publish-only != true }}
         run: |
-          npx nx release ${{ inputs.specifier }} \
+          npx nx release ${{ inputs.specifier }} --skip-publish \
             ${{ inputs.dry-run == true && '--dry-run' || '--yes' }} \
             --verbose
+
+      # The build copies package.json into dist, so it must run after the bump:
+      # otherwise dist still has the old version and npm publish is skipped.
+      - name: Build with the new versions
+        run: npx nx run-many -t build --projects=${{ env.JS_SDKS }} --skip-nx-cache
+
+      - name: Publish to npm
+        run: npx nx release publish ${{ inputs.dry-run == true && '--dry-run' || '' }} --verbose
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           # npm only accepts provenance from public repositories.
           NPM_CONFIG_PROVENANCE: ${{ github.event.repository.private && 'false' || 'true' }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # nx commits and tags inside the runner but doesn't push. Push only after
-      # the publish above succeeded, so a failed publish leaves main untouched.
-      - name: Push release commit and tags
+      # nx reports a skipped package as success, so check npm itself.
+      - name: Check every version is on npm
         if: ${{ inputs.dry-run != true }}
+        run: |
+          status=0
+          for project in ${JS_SDKS//,/ }; do
+            manifest=$(find packages -path "*/$project/package.json" -not -path "*/node_modules/*" | head -1)
+            name=$(node -p "require('./$manifest').name")
+            version=$(node -p "require('./$manifest').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "ok      $name@$version"
+            else
+              echo "missing $name@$version"; status=1
+            fi
+          done
+          exit $status
+
+      # Push only after every version is on npm, so a failed publish leaves the
+      # branch untouched and can simply be re-run.
+      - name: Push release commit and tags
+        if: ${{ inputs.dry-run != true && inputs.publish-only != true }}
         run: git push --follow-tags origin HEAD:${{ github.ref_name }}
