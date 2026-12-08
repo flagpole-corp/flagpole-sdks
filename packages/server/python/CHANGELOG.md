@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-08)
 
 - **Environment-scoped API keys.** When the API reports the key's environment
   (`X-Flagpole-Environment`), it replaces the `environments` option. New
