@@ -1,0 +1,104 @@
+name: Release Python SDK
+
+# Manual release of flagpole-sdk to PyPI, using trusted publishing (no token).
+# The version comes from packages/server/python/pyproject.toml: bump it in a PR first.
+# PyPI's trusted publisher is bound to this file name and the `pypi` environment.
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Build and check only, no upload or tag'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-python
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/server/python
+
+jobs:
+  build:
+    name: test · build · check
+    # Same runner as CI: ubuntu-latest no longer ships Python 3.9.
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          module=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/flagpole_sdk/__init__.py | tr -d '\r')
+          if [ "$version" != "$module" ]; then
+            echo "::error::pyproject.toml has $version but __version__ is $module"; exit 1
+          fi
+          if curl -sf "https://pypi.org/pypi/flagpole-sdk/$version/json" >/dev/null; then
+            echo "::error::flagpole-sdk $version is already on PyPI. Bump the version first."; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing flagpole-sdk $version"
+
+      - run: python -m pip install --upgrade pip build twine
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: mypy
+      - run: pytest
+
+      - name: Build
+        run: python -m build
+
+      - name: Check the distributions
+        run: |
+          python -m twine check --strict dist/*
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: packages/server/python/dist/
+          if-no-files-found: error
+
+  publish:
+    name: upload to PyPI
+    needs: build
+    if: ${{ inputs.dry-run != true }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/flagpole-sdk/${{ needs.build.outputs.version }}/
+    permissions:
+      contents: write # push the release tag
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+      - name: Upload
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # PyPI only accepts attestations from public repositories.
+          attestations: ${{ !github.event.repository.private }}
+
+      # Same tag style as the JS SDKs (`{project}@{version}`).
+      - name: Tag the release
+        working-directory: .
+        run: |
+          tag="python@${{ needs.build.outputs.version }}"
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "$tag"

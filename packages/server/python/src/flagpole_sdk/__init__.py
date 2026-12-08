@@ -26,7 +26,7 @@ from .errors import (
 from .evaluate import evaluate_conditions, fnv1a32
 from .models import EvaluationContext, FeatureFlag
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"
 
 __all__ = [
     "ENVIRONMENTS",

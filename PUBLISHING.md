@@ -1,0 +1,74 @@
+# Publishing checklist: non-JS SDKs
+
+One SDK at a time, in this order. **You** = Vitor (accounts, secrets, DNS). **Claude** = workflow PRs and checks.
+Every first release is **0.1.0**, to match the JS SDKs.
+
+Legend: `[x]` done, `[ ]` to do.
+
+## 1. Python → PyPI (`flagpole-sdk`)
+
+- [x] You: PyPI account (use flagpole.cloud@gmail.com, like npm), 2FA on
+- [x] You: pending trusted publisher on PyPI (no token needed)
+- [x] You: GitHub environment `pypi` in flagpole-sdks
+- [x] Claude: `release-python.yml` workflow + version 0.1.0 (PR #20)
+- [ ] Claude: dry run (build only), then publish
+- [ ] Verified: `pip install flagpole-sdk==0.1.0` works
+
+## 2. .NET → NuGet (`Flagpole`, `Flagpole.AspNetCore`)
+
+- [ ] You: nuget.org account (Microsoft account), reserve nothing yet
+- [ ] You: API key scoped to `Flagpole*`, saved as secret `NUGET_API_KEY`
+- [ ] Claude: `release-dotnet.yml` workflow + version 0.1.0 (PR)
+- [ ] Claude: dry run (pack only), then publish
+- [ ] Verified: both packages on nuget.org at 0.1.0
+
+## 3. Java → Maven Central (`dev.useflagpole:flagpole-java`)
+
+- [ ] You: Sonatype Central Portal account
+- [ ] You: verify namespace `dev.useflagpole` (DNS TXT record on useflagpole.dev)
+- [ ] You: GPG signing key, public key uploaded to a keyserver
+- [ ] You: secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`
+- [ ] Claude: Gradle publishing/signing config + `release-java.yml` + version 0.1.0 (PR)
+- [ ] Claude: dry run (local staging), then publish
+- [ ] Verified: artifact on central.sonatype.com at 0.1.0
+
+## 4. Kotlin → Maven Central (`dev.useflagpole:flagpole`)
+
+- [ ] Reuses the Java account, namespace, key and secrets (nothing new for you)
+- [ ] Claude: Gradle publishing/signing config + `release-kotlin.yml` + version 0.1.0 (PR)
+- [ ] Claude: dry run, then publish
+- [ ] Verified: artifact on central.sonatype.com at 0.1.0
+
+## 5. Flutter → pub.dev (`flagpole`)
+
+- [ ] You: pub.dev sign-in (Google account), ideally a verified publisher for useflagpole.dev (DNS)
+- [ ] You: first publish by hand (`dart pub publish`): pub.dev only allows automated publishing for an existing package
+- [ ] You: enable automated publishing from GitHub Actions on the package admin page
+- [ ] Claude: `release-flutter.yml` (tag-triggered, as pub.dev requires) + version 0.1.0 (PR)
+- [ ] Verified: `flagpole 0.1.0` on pub.dev
+
+## Shared blocker for PHP, Go and Swift: a public repository
+
+All three install straight from a git repository, and flagpole-sdks is private.
+
+- [ ] Decide: make flagpole-sdks public, or mirror each SDK to its own public repo
+- [ ] Claude: set up the public repo(s) and the sync, if mirroring
+
+## 6. PHP → Packagist (`flagpole/sdk`)
+
+- [ ] You: Packagist account, submit the public repo
+- [ ] You: GitHub hook / Packagist API token so new tags update automatically
+- [ ] Claude: tag `0.1.0` (or `packages/server/php` split tag) + version (PR)
+- [ ] Verified: `composer require flagpole/sdk:^0.1` works
+
+## 7. Go → proxy.golang.org
+
+- [ ] Nothing to create: Go installs from the public repo
+- [ ] Claude: tag `packages/server/go/v0.1.0` (or `v0.1.0` in a mirror) and warm the proxy
+- [ ] Verified: `go get github.com/flagpole-corp/…@v0.1.0` works
+
+## 8. Swift → Swift Package Manager
+
+- [ ] Nothing to create: SPM installs from the public repo (`Package.swift` must be at its root, so this one needs a mirror or a root manifest)
+- [ ] Claude: tag `0.1.0` in the public repo; optional Swift Package Index listing
+- [ ] Verified: a sample app resolves `from: "0.1.0"`
