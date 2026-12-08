@@ -20,7 +20,7 @@ Legend: `[x]` done, `[ ]` to do.
 - [x] You: trusted publishing policy on nuget.org + GitHub environment `nuget` + secret `NUGET_USER` (or, without trusted publishing: API key as secret `NUGET_API_KEY`)
 - [x] Claude: `release-dotnet.yml` workflow + version 0.1.0 (PR #21)
 - [x] Claude: dry run (pack only), then publish (tag `dotnet@0.1.0`; dry run caught missing package metadata, fixed in #22)
-- [ ] Verified: both packages on nuget.org at 0.1.0
+- [x] Verified: both packages on nuget.org at 0.1.0, 2026-12-08
 
 ## 3. Java → Maven Central (`dev.useflagpole:flagpole-java`)
 
