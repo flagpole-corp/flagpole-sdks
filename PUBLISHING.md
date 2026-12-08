@@ -19,17 +19,18 @@ Legend: `[x]` done, `[ ]` to do.
 - [x] You: nuget.org account (sign in with a Microsoft account), 2FA on
 - [x] You: trusted publishing policy on nuget.org + GitHub environment `nuget` + secret `NUGET_USER` (or, without trusted publishing: API key as secret `NUGET_API_KEY`)
 - [x] Claude: `release-dotnet.yml` workflow + version 0.1.0 (PR #21)
-- [ ] Claude: dry run (pack only), then publish
-- [ ] Verified: both packages on nuget.org at 0.1.0
+- [x] Claude: dry run (pack only), then publish (tag `dotnet@0.1.0`; dry run caught missing package metadata, fixed in #22)
+- [x] Verified: both packages on nuget.org at 0.1.0, 2026-12-08
 
 ## 3. Java → Maven Central (`dev.useflagpole:flagpole-java`)
 
-- [ ] You: Sonatype Central Portal account
-- [ ] You: verify namespace `dev.useflagpole` (DNS TXT record on useflagpole.dev)
-- [ ] You: GPG signing key, public key uploaded to a keyserver
-- [ ] You: secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`
-- [ ] Claude: Gradle publishing/signing config + `release-java.yml` + version 0.1.0 (PR)
-- [ ] Claude: dry run (local staging), then publish
+- [x] You: Sonatype Central Portal account
+- [x] You: verify namespace `dev.useflagpole` (DNS TXT record on useflagpole.dev)
+- [x] You: GPG signing key (5F05069F8025B81AAA0BBC3DB44E0DC1B3B4849B, expires 2029-12-07)
+- [x] You: public key on keyserver.ubuntu.com
+- [x] You: Central Portal user token + GPG key as secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` (no passphrase, so no `SIGNING_PASSWORD`) in a GitHub environment `maven-central`
+- [x] Claude: Gradle publishing/signing config + `release-java.yml` + version 0.1.0 (PR #23)
+- [ ] Claude: dry run (signs + stages locally), then publish
 - [ ] Verified: artifact on central.sonatype.com at 0.1.0
 
 ## 4. Kotlin → Maven Central (`dev.useflagpole:flagpole`)
