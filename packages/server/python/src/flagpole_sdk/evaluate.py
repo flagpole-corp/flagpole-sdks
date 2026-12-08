@@ -56,7 +56,7 @@ def _int_list(value: Any) -> list[int] | None:
     return out or None
 
 
-def _parse_date(value: Any) -> datetime | None | bool:
+def _parse_date(value: Any) -> datetime | bool | None:
     """``None`` when not specified, ``False`` when unparseable."""
     if value is None or value == "":
         return None
