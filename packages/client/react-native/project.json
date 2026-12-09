@@ -17,6 +17,11 @@
             "input": "packages/client/react-native",
             "glob": "README.md",
             "output": "."
+          },
+          {
+            "input": "packages/client/react-native",
+            "glob": "LICENSE",
+            "output": "."
           }
         ]
       }

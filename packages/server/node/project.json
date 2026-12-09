@@ -17,6 +17,11 @@
             "input": "packages/server/node",
             "glob": "README.md",
             "output": "."
+          },
+          {
+            "input": "packages/server/node",
+            "glob": "LICENSE",
+            "output": "."
           }
         ]
       }

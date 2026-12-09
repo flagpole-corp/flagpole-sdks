@@ -17,7 +17,7 @@
     "hooks"
   ],
   "author": "Flagpole <flagpole.cloud@gmail.com>",
-  "license": "ISC",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/flagpole-corp/flagpole-sdks.git",

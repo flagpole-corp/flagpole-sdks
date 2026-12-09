@@ -45,11 +45,11 @@ Legend: `[x]` done, `[ ]` to do.
 - [x] You: pub.dev sign-in (Google account)
 - [ ] Optional, later: verified publisher for useflagpole.dev (DNS), then move the package under it
 - [x] You: Flutter installed locally (for the first publish)
-- [ ] You: first publish by hand (`flutter pub publish` in packages/client/flutter, on main): pub.dev only allows automated publishing for an existing package
-- [ ] You: enable automated publishing on the package admin page (repo `flagpole-corp/flagpole-sdks`, tag pattern `flutter-v{{version}}`, environment `pub.dev`) + GitHub environment `pub.dev`
+- [x] You: first publish by hand (`flutter pub publish` in packages/client/flutter, on main): pub.dev only allows automated publishing for an existing package
+- [x] You: enable automated publishing on the package admin page (repo `flagpole-corp/flagpole-sdks`, tag pattern `flutter-v{{version}}`, environment `pub.dev`) + GitHub environment `pub.dev`
 - [x] Claude: `release-flutter.yml` (tag-triggered, as pub.dev requires) + version 0.1.0 + CI publish dry run (PR #25)
-- [ ] Claude: tag `flutter-v0.1.0` after the first publish
-- [ ] Verified: `flagpole 0.1.0` on pub.dev
+- [x] Claude: tag `flutter-v0.1.0` after the first publish (release run passed, upload skipped as expected)
+- [x] Verified: `flagpole 0.1.0` on pub.dev, 2026-12-09
 
 ## Shared blocker for PHP, Go and Swift: a public repository
 
