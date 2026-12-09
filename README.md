@@ -141,5 +141,4 @@ file.
 
 ## License
 
-See each package — `@flagpole/node`, `@flagpole/vue` and `@flagpole/angular` are
-MIT; `@flagpole/react` and `@flagpole/react-native` are ISC.
+MIT, for every SDK in this repository. See [LICENSE](LICENSE).

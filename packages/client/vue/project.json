@@ -12,7 +12,7 @@
         "commands": [
           "vite build",
           "node ../../../tools/scripts/finalize-package-json.mjs dist --copy-from .",
-          "node -e \"require('fs').copyFileSync('README.md','dist/README.md')\""
+          "node -e \"for (const f of ['README.md','LICENSE']) require('fs').copyFileSync(f,'dist/'+f)\""
         ],
         "parallel": false
       }
