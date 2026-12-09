@@ -1,0 +1,41 @@
+{
+    "name": "flagpole/sdk",
+    "description": "Feature-flag client for PHP, with a Laravel integration",
+    "type": "library",
+    "keywords": [
+        "feature-flags",
+        "feature-toggles",
+        "flagpole",
+        "laravel"
+    ],
+    "license": "MIT",
+    "homepage": "https://useflagpole.dev",
+    "support": {
+        "issues": "https://github.com/flagpole-corp/flagpole-sdks/issues",
+        "docs": "https://docs.useflagpole.dev/server/php"
+    },
+    "require": {
+        "php": "^8.2",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "psr/simple-cache": "^2.0 || ^3.0"
+    },
+    "suggest": {
+        "illuminate/support": "For the Laravel integration (service provider, facade, @feature directive, feature: middleware)"
+    },
+    "autoload": {
+        "psr-4": {
+            "Flagpole\\": "packages/server/php/src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Flagpole\\Laravel\\FlagpoleServiceProvider"
+            ],
+            "aliases": {
+                "Flagpole": "Flagpole\\Laravel\\Facades\\Flagpole"
+            }
+        }
+    }
+}

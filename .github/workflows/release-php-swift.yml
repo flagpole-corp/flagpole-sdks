@@ -1,0 +1,103 @@
+name: Release PHP and Swift SDKs
+
+# PHP (Packagist) and Swift (SwiftPM) both install straight from this repository
+# at a plain `v<version>` tag, so they share one tag and one version. This
+# workflow checks both SDKs, then pushes the tag. Packagist picks it up through
+# its GitHub hook; SwiftPM resolves it directly. Nothing is uploaded.
+# The version comes from the top `## x.y.z` heading of
+# packages/server/php/CHANGELOG.md and packages/client/swift/CHANGELOG.md, which
+# must agree: bump both in a PR first.
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Check only, do not push the tag'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-php-swift
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: read the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read and check the version
+        id: version
+        run: |
+          top() { sed -n 's/^## \([0-9][^ ]*\).*/\1/p' "$1" | head -1 | tr -d '\r'; }
+          php=$(top packages/server/php/CHANGELOG.md)
+          swift=$(top packages/client/swift/CHANGELOG.md)
+          if [ -z "$php" ] || [ "$php" != "$swift" ]; then
+            echo "::error::PHP CHANGELOG says '$php' but Swift CHANGELOG says '$swift'. They share a tag, so bump both."; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$php" >/dev/null; then
+            echo "::error::Tag v$php already exists. Bump the version first."; exit 1
+          fi
+          echo "version=$php" >> "$GITHUB_OUTPUT"
+          echo "Releasing PHP + Swift $php as tag v$php"
+
+  php:
+    name: check (php)
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, json, mbstring
+          coverage: none
+
+      - name: phpunit · phpstan
+        working-directory: packages/server/php
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist --no-progress
+          vendor/bin/phpunit
+          vendor/bin/phpstan analyse --no-progress
+
+      - name: root composer.json + Composer zip
+        run: tools/scripts/check-php-dist.sh
+
+  swift:
+    name: check (swift)
+    needs: version
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: build · test from the root Package.swift
+        run: |
+          swift build
+          swift test
+
+  tag:
+    name: push tag v${{ needs.version.outputs.version }}
+    needs: [version, php, swift]
+    if: ${{ inputs.dry-run != true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag and push
+        env:
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          git tag "$TAG"
+          git push origin "$TAG"
+          echo "Pushed $TAG. Packagist: https://packagist.org/packages/flagpole/sdk" >> "$GITHUB_STEP_SUMMARY"

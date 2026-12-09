@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.1
+## 0.1.0
 
 - Initial release.
 - `FlagpoleClient` — polling-based flag loading (`pollInterval`, default 30s),
