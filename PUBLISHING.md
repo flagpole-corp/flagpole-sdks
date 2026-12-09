@@ -31,7 +31,7 @@ Legend: `[x]` done, `[ ]` to do.
 - [x] You: Central Portal user token + GPG key as secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` (no passphrase, so no `SIGNING_PASSWORD`) in a GitHub environment `maven-central`
 - [x] Claude: Gradle publishing/signing config + `release-java.yml` + version 0.1.0 (PR #23)
 - [x] Claude: dry run (signs + stages locally), then publish (tag `java@0.1.0`)
-- [ ] Verified: artifact on central.sonatype.com at 0.1.0
+- [x] Verified: `dev.useflagpole:flagpole-java:0.1.0` on Maven Central, 2026-12-09
 
 ## 4. Kotlin → Maven Central (`dev.useflagpole:flagpole`)
 
