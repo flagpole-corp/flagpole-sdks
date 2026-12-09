@@ -5,6 +5,8 @@ analyzer:
     strict-casts: true
   errors:
     todo: ignore
+  exclude:
+    - build/**
 
 linter:
   rules:

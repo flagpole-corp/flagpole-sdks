@@ -2,7 +2,7 @@ name: flagpole
 description: >-
   Flutter SDK for Flagpole feature flags — real-time flag updates over
   WebSocket, environment targeting, and widgets for conditional UI.
-version: 0.0.1
+version: 0.1.0
 repository: https://github.com/flagpole-corp/flagpole-sdks/tree/main/packages/client/flutter
 homepage: https://useflagpole.dev
 issue_tracker: https://github.com/flagpole-corp/flagpole-sdks/issues

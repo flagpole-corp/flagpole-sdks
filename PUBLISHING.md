@@ -37,15 +37,18 @@ Legend: `[x]` done, `[ ]` to do.
 
 - [x] Reuses the Java account, namespace, key and secrets (nothing new for you)
 - [x] Claude: Gradle publishing/signing config + `release-kotlin.yml` + version 0.1.0 (PR #24)
-- [ ] Claude: dry run, then publish
-- [ ] Verified: artifact on central.sonatype.com at 0.1.0
+- [x] Claude: dry run, then publish (tag `kotlin@0.1.0`)
+- [x] Verified: `dev.useflagpole:flagpole:0.1.0` on Maven Central, 2026-12-09
 
 ## 5. Flutter → pub.dev (`flagpole`)
 
-- [ ] You: pub.dev sign-in (Google account), ideally a verified publisher for useflagpole.dev (DNS)
-- [ ] You: first publish by hand (`dart pub publish`): pub.dev only allows automated publishing for an existing package
-- [ ] You: enable automated publishing from GitHub Actions on the package admin page
-- [ ] Claude: `release-flutter.yml` (tag-triggered, as pub.dev requires) + version 0.1.0 (PR)
+- [x] You: pub.dev sign-in (Google account)
+- [ ] Optional, later: verified publisher for useflagpole.dev (DNS), then move the package under it
+- [x] You: Flutter installed locally (for the first publish)
+- [ ] You: first publish by hand (`flutter pub publish` in packages/client/flutter, on main): pub.dev only allows automated publishing for an existing package
+- [ ] You: enable automated publishing on the package admin page (repo `flagpole-corp/flagpole-sdks`, tag pattern `flutter-v{{version}}`, environment `pub.dev`) + GitHub environment `pub.dev`
+- [x] Claude: `release-flutter.yml` (tag-triggered, as pub.dev requires) + version 0.1.0 + CI publish dry run (PR #25)
+- [ ] Claude: tag `flutter-v0.1.0` after the first publish
 - [ ] Verified: `flagpole 0.1.0` on pub.dev
 
 ## Shared blocker for PHP, Go and Swift: a public repository
