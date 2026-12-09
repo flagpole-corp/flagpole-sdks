@@ -30,13 +30,13 @@ Legend: `[x]` done, `[ ]` to do.
 - [x] You: public key on keyserver.ubuntu.com
 - [x] You: Central Portal user token + GPG key as secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` (no passphrase, so no `SIGNING_PASSWORD`) in a GitHub environment `maven-central`
 - [x] Claude: Gradle publishing/signing config + `release-java.yml` + version 0.1.0 (PR #23)
-- [ ] Claude: dry run (signs + stages locally), then publish
+- [x] Claude: dry run (signs + stages locally), then publish (tag `java@0.1.0`)
 - [ ] Verified: artifact on central.sonatype.com at 0.1.0
 
 ## 4. Kotlin → Maven Central (`dev.useflagpole:flagpole`)
 
-- [ ] Reuses the Java account, namespace, key and secrets (nothing new for you)
-- [ ] Claude: Gradle publishing/signing config + `release-kotlin.yml` + version 0.1.0 (PR)
+- [x] Reuses the Java account, namespace, key and secrets (nothing new for you)
+- [x] Claude: Gradle publishing/signing config + `release-kotlin.yml` + version 0.1.0 (PR #24)
 - [ ] Claude: dry run, then publish
 - [ ] Verified: artifact on central.sonatype.com at 0.1.0
 
