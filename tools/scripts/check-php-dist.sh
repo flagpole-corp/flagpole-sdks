@@ -35,8 +35,8 @@ done
 cd "$work/app"
 cat > composer.json <<JSON
 {
-    "repositories": [{ "type": "path", "url": "../pkg", "options": { "symlink": false, "versions": { "flagpole/sdk": "0.0.0-ci" } } }],
-    "require": { "flagpole/sdk": "0.0.0-ci" }
+    "repositories": [{ "type": "path", "url": "../pkg", "options": { "symlink": false, "versions": { "flagpole/sdk": "1.0.0" } } }],
+    "require": { "flagpole/sdk": "1.0.0" }
 }
 JSON
 composer install --no-interaction --no-progress
