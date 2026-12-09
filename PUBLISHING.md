@@ -53,16 +53,20 @@ Legend: `[x]` done, `[ ]` to do.
 
 ## Shared blocker for PHP, Go and Swift: a public repository
 
-All three install straight from a git repository, and flagpole-sdks is private.
+All three install straight from a git repository, and flagpole-sdks was private.
 
-- [ ] Decide: make flagpole-sdks public, or mirror each SDK to its own public repo
-- [ ] Claude: set up the public repo(s) and the sync, if mirroring
+- [x] Decide: make flagpole-sdks public (no extra repos). Audited first: no secrets in files or history; licenses unified to MIT (PR #26)
+- [x] Claude: root `composer.json` + root `Package.swift` + `.gitattributes` export-ignore, CI checks, `release-php-swift.yml`
+- [ ] You: make flagpole-sdks public (Settings → General → Change visibility)
+- [ ] You: Settings → Actions → General → require approval for fork PR workflows from all outside collaborators
+
+PHP and Swift share one plain tag (`v0.1.0`), so they always release together with the same version.
 
 ## 6. PHP → Packagist (`flagpole/sdk`)
 
-- [ ] You: Packagist account, submit the public repo
-- [ ] You: GitHub hook / Packagist API token so new tags update automatically
-- [ ] Claude: tag `0.1.0` (or `packages/server/php` split tag) + version (PR)
+- [ ] You: Packagist account (flagpole.cloud@gmail.com, like npm/PyPI), GitHub connected so the update hook is automatic
+- [ ] You: submit https://github.com/flagpole-corp/flagpole-sdks
+- [ ] Claude: run `release-php-swift.yml` (dry run, then real) to push tag `v0.1.0`
 - [ ] Verified: `composer require flagpole/sdk:^0.1` works
 
 ## 7. Go → proxy.golang.org
@@ -73,6 +77,6 @@ All three install straight from a git repository, and flagpole-sdks is private.
 
 ## 8. Swift → Swift Package Manager
 
-- [ ] Nothing to create: SPM installs from the public repo (`Package.swift` must be at its root, so this one needs a mirror or a root manifest)
-- [ ] Claude: tag `0.1.0` in the public repo; optional Swift Package Index listing
+- [ ] Nothing to create: SPM installs from the public repo through the root `Package.swift`
+- [ ] Claude: same `v0.1.0` tag as PHP (`release-php-swift.yml`); optional Swift Package Index listing
 - [ ] Verified: a sample app resolves `from: "0.1.0"`

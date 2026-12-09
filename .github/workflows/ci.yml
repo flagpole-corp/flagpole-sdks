@@ -157,6 +157,14 @@ jobs:
       - name: check formatting
         run: swift format lint --strict --recursive Sources Tests Package.swift
 
+      # SwiftPM installs from the repository root, through the root Package.swift.
+      - name: root Package.swift
+        working-directory: .
+        run: |
+          swift format lint --strict --configuration packages/client/swift/.swift-format Package.swift
+          swift build
+          swift test
+
   kotlin:
     name: ktlint · build · test (kotlin)
     runs-on: ubuntu-latest
@@ -261,3 +269,8 @@ jobs:
 
       - name: php-cs-fixer
         run: vendor/bin/php-cs-fixer fix --dry-run --diff
+
+      # Packagist reads the root composer.json and serves `git archive` zips.
+      - name: root composer.json + Composer zip
+        working-directory: .
+        run: tools/scripts/check-php-dist.sh
