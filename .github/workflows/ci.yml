@@ -63,6 +63,10 @@ jobs:
           flutter pub get
           flutter analyze
 
+      # What pub.dev would check on publish (pubspec, changelog, layout, size).
+      - name: pub.dev dry run
+        run: flutter pub publish --dry-run
+
       # Advisory until the package is first formatted with the Dart toolchain.
       # TODO: drop `continue-on-error` once `dart format .` has been run.
       - name: check formatting

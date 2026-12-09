@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0
+
+- **Environment-scoped API keys.** When the API reports the key's environment
+  (`X-Flagpole-Environment`), it replaces the configured environments.
+- First release on pub.dev.
+
 ## 0.0.1
 
 - Initial release.

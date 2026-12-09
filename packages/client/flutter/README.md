@@ -12,7 +12,7 @@ monorepo (the only Dart package there). **Full documentation:**
 
 ```yaml
 dependencies:
-  flagpole: ^0.0.1
+  flagpole: ^0.1.0
 ```
 
 ```bash
